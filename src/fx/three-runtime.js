@@ -3,7 +3,6 @@
 export {
   ACESFilmicToneMapping,
   AdditiveBlending,
-  AmbientLight,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -16,7 +15,6 @@ export {
   Float32BufferAttribute,
   Group,
   HemisphereLight,
-  IcosahedronGeometry,
   Line,
   LineBasicMaterial,
   Mesh,

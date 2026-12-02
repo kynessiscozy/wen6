@@ -151,7 +151,7 @@ try {
     assert.ok(daily.includes('冲' + opposition), '日签冲生肖应符合六冲关系');
     await page.evaluate(() => window.closeRq());
 
-    await page.evaluate(() => { localStorage.setItem('tj_ai_apikey_deepseek', 'test-only-key'); window.openToolPage('horoscope'); });
+    await page.evaluate(() => { localStorage.setItem('tj_ai_key_deepseek', 'test-only-key'); window.openToolPage('horoscope'); });
     await page.waitForSelector('#twHSynMe');
     await page.select('#twHSynMe', 'aries');
     await page.select('#twHSynOther', 'leo');

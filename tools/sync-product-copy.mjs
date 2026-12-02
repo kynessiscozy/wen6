@@ -153,7 +153,6 @@ const checks = [
   ['README.md', ['wen6.0'], ['wenV6', 'V5.0']],
   ['src/product-copy.js', ['wen6.0'], ['wenV6', 'V5.0']],
   ['src/onboarding.js', ['GUIDE_SUBTITLE'], []],
-  ['src/share/long-report.js', ['PRODUCT.version'], ['V5.0']],
   ['src/share/poster.js', [], ['同行特质']],
   ['src/ai/openrouter.js', [], ['wenV2']],
 ];

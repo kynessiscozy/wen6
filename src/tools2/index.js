@@ -4,6 +4,7 @@
  * powering all 13 catalog tools + fullscreen calendar + legacy wealth/layoff.
  */
 
+import './tools2.css';
 import { renderHoroscopeTool, renderTarotTool, renderMbtiTool } from './western-tools.js';
 import {
   renderCalendarTool,
@@ -41,9 +42,18 @@ const TOOL_RENDERERS = {
 };
 
 let returnFocusEl = null;
+let activeToolCleanup = null;
 let keyBound = false;
 
+function cleanupActiveTool() {
+  const cleanup = activeToolCleanup;
+  activeToolCleanup = null;
+  if (typeof cleanup !== 'function') return;
+  try { cleanup(); } catch (error) { console.error('工具清理失败', error); }
+}
+
 export function closeToolPage2() {
+  cleanupActiveTool();
   const modal = document.getElementById('toolModal');
   if (modal) {
     modal.classList.remove('open', 'cal-fullscreen');
@@ -65,6 +75,8 @@ export function openToolPage2(type) {
   const out = document.getElementById('toolModalContent');
   if (!modal || !out) return;
 
+  cleanupActiveTool();
+  out.classList.add('tw-content');
   window._activeTool = type;
   returnFocusEl = document.activeElement;
 
@@ -78,7 +90,8 @@ export function openToolPage2(type) {
 
   modal.classList.toggle('cal-fullscreen', type === 'calendar');
   out.innerHTML = '';
-  renderer(out);
+  const cleanup = renderer(out);
+  activeToolCleanup = typeof cleanup === 'function' ? cleanup : null;
   modal.classList.add('open');
   requestAnimationFrame(() => {
     focusSafely(modal.querySelector('.tool-sheet-close'));

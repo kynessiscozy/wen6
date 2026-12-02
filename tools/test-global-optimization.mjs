@@ -256,7 +256,7 @@ try {
 
     // First AI answer succeeds; a failed follow-up keeps the original draft and
     // removes the failed user bubble. Retrying sends it once and can succeed.
-    await page.evaluate(() => localStorage.setItem('tj_ai_apikey_deepseek', 'test-key-only'));
+    await page.evaluate(() => localStorage.setItem('tj_ai_key_deepseek', 'test-key-only'));
     await page.click('#twAiMainBtn');
     await page.waitForSelector('.tw-fu-input', { timeout: 5000 });
     assert.match(await page.$eval('.basis-badge', el => el.textContent), /未提供个人命盘依据/);

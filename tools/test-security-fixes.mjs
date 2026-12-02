@@ -11,9 +11,9 @@ try {
   const page = await context.newPage();
   await page.evaluateOnNewDocument(() => {
     localStorage.setItem('tj_ai_provider','deepseek');
-    localStorage.setItem('tj_ai_apikey','legacy-unknown-key');
-    localStorage.setItem('tj_ai_apikey_deepseek','deep-key');
-    localStorage.setItem('tj_ai_apikey_openrouter','open-key');
+    localStorage.setItem('tj_ai_key','legacy-unknown-key');
+    localStorage.setItem('tj_ai_key_deepseek','deep-key');
+    localStorage.setItem('tj_ai_key_openrouter','open-key');
     localStorage.setItem('tj_ai_settings',JSON.stringify({natural:true,context:false,length:'short'}));
     window.requests=[];
     const original = fetch.bind(window);
@@ -53,7 +53,7 @@ try {
   await page.evaluate(()=>void window.calc());
   await continueCalculation(page);
   await page.evaluate(()=>window.openAsk());
-  await page.evaluate(async()=>{const {generateAnswer}=await import('/src/ui/ask-panel.js');await generateAnswer('请帮我分析这一件陌生事情下一步如何稳妥推进',{homeSession:false});});
+  await page.evaluate(()=>window.doAsk('请帮我分析这一件陌生事情下一步如何稳妥推进'));
   const request=await page.evaluate(()=>window.requests.find(r=>r.url.includes('/chat/completions')));
   assert.ok(request);
   assert.equal(request.auth,'Bearer deep-key');

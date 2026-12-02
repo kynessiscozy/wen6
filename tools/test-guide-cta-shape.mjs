@@ -71,8 +71,8 @@ ok(funnelHtml.includes('#s-entry .cta-seal{') && funnelHtml.includes('<span clas
 ok(!/ctaPulse|infinite\s+alternate/.test(funnelHtml) &&
    funnelHtml.includes('静止后不再呼吸 / 闪烁'),
   '连续呼吸 / 闪烁动画已移除');
-ok(/#s-entry \.cta:hover\{[\s\S]*?rgba\(var\(--accent-rgb\),\.10\)/.test(funnelHtml) &&
-   /#s-entry \.cta:active\{transform:scale\(\.99\)\}/.test(funnelHtml),
+ok(/#s-entry \.cta:hover\{[\s\S]*?rgba\(var\(--accent-rgb\),\.12\)/.test(funnelHtml) &&
+   /#s-entry \.cta:active\{transform:scale\(\.985\)\}/.test(funnelHtml),
   '只保留极轻的 hover / active 反馈');
 ok(funnelHtml.includes('.cta:focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}'),
   '焦点环回到按钮本身，不再依赖 :has 外层');
@@ -90,7 +90,7 @@ ok(funnelHtml.includes('startBtn.dataset.guideElement=ce.element') &&
    funnelHtml.includes("ce.shape)"),
   '换人时同步写入元素说明与贴图名');
 ok(funnelHtml.includes('id="btnStart"') && funnelHtml.includes('进入命盘厅') &&
-   funnelHtml.includes('class="cta-wrap rise"'), '主按钮文案与入口动画保持不变');
+   funnelHtml.includes('class="cta-row rise"'), '主按钮文案与入口动画保持不变');
 
 /* ---- 6. 离线缓存 / 对照页 ---- */
 ok(sw.includes(`const CACHE = 'wenda-cache-${APP_CACHE_VERSION}';`) &&

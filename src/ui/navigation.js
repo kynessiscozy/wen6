@@ -208,6 +208,7 @@ export function showPage2() {
 }
 
 export function goBack() {
+  const wasReport = document.body.classList.contains('report-active');
   if (document.body.classList.contains('wen-page')) {
     closeAskPage({ silent: true });
   }
@@ -230,8 +231,11 @@ export function goBack() {
     p1.removeAttribute('aria-hidden');
     p1.removeAttribute('inert');
   }
-  // Open birth form immediately for "重新推演"
-  if (typeof window.TJOpenForm === 'function') {
+  // 退出报告后把状态交还给入口状态机：漏斗模式下由它决定是回到可操作的
+  // 待机入口卡，还是直接开表单；这里不再无条件弹表单抢屏。
+  window.__wenFlow?.onReportBack?.({ wasReport, formOpened: false });
+  // Non-funnel entries keep the historical "重新推演" shortcut.
+  if (document.documentElement.dataset.entry !== 'funnel' && typeof window.TJOpenForm === 'function') {
     window.TJOpenForm();
   }
 }

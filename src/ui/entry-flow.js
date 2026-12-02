@@ -8,6 +8,7 @@
 import { getGuideRoute, resolveGuideKey } from './guide-route.js';
 import { normalizeHomeThemeKey } from './home-theme.js';
 import { focusSafely } from './focus.js';
+import { PANEL_ACTIONS, isPendingPayload, markApplied, planEntry } from './entry-plan.js';
 
 const FUNNEL_KEY = 'wen_funnel_v1';
 const PERSONA_KEY = 'wen_funnel_persona';
@@ -36,12 +37,11 @@ function readJsonStorage(key) {
 
 function getPendingFunnelPayload() {
   const data = readJsonStorage(FUNNEL_KEY);
-  if (data && !data.applied && data.bd) return data;
-  return null;
+  return isPendingPayload(data) ? data : null;
 }
 
 function markFunnelApplied(payload) {
-  const serialized = JSON.stringify({ ...payload, applied: 1 });
+  const serialized = JSON.stringify(markApplied(payload));
   try {
     localStorage.setItem(FUNNEL_KEY, serialized);
   } catch { /* ignore */ }
@@ -211,6 +211,27 @@ export function initEntryFlow() {
       state = 'form';
       setFallbackVisible(false);
     },
+    onTeaserOpen() {
+      state = 'teaser';
+    },
+    onTeaserClosed() {
+      if (isReportVisible()) state = 'report';
+    },
+    onReportBack({ formOpened = false } = {}) {
+      if (formOpened) {
+        state = 'form';
+        setFallbackVisible(false);
+        return;
+      }
+      if (document.getElementById('formModal')?.classList.contains('open')) {
+        state = 'form';
+        setFallbackVisible(false);
+        return;
+      }
+      setFallbackVisible(true);
+      const target = flow.focusTarget();
+      if (target) focusSafely(target);
+    },
     onFormClosed() {
       if (isReportVisible()) {
         state = 'report';
@@ -301,21 +322,28 @@ export function initEntryFlow() {
       }
     } catch { /* ignore */ }
 
-    if (pendingProfileId && typeof window.loadProfile === 'function') {
+    // 2. 单一决策点：意图 / 档案 / 交接 / 待机四选一，优先级只写在 entry-plan.js
+    const plan = planEntry({ intent, payload: pendingPayload, profileId: pendingProfileId, appReady: true });
+
+    if (plan.type === 'profile') {
       hideVeil();
       setFallbackVisible(false);
-      try {
-        await window.loadProfile(Number(pendingProfileId));
-        return;
-      } catch (e) {
-        console.warn('[entry-flow] 档案加载失败', e);
+      if (typeof window.loadProfile === 'function') {
+        try {
+          await window.loadProfile(plan.id);
+          return;
+        } catch (e) {
+          console.warn('[entry-flow] 档案加载失败', e);
+        }
       }
+      hideVeil();
+      setFallbackVisible(true);
+      return;
     }
 
-    // 2. Funnel questionnaire handoff
-    const payload = getPendingFunnelPayload();
-    if (payload && !intent.menu && !intent.panel) {
-      const themeKey = normalizeHomeThemeKey(payload.trait || savedPersona);
+    if (plan.type === 'handoff') {
+      const handoffPayload = plan.payload;
+      const themeKey = normalizeHomeThemeKey(handoffPayload.trait || savedPersona);
       try {
         localStorage.setItem(PERSONA_KEY, resolveGuideKey(themeKey));
       } catch { /* ignore */ }
@@ -323,12 +351,12 @@ export function initEntryFlow() {
       syncVeil(themeKey);
 
       if (typeof window.applyEntryPayload === 'function') {
-        window.applyEntryPayload(payload);
+        window.applyEntryPayload(handoffPayload);
       }
-      markFunnelApplied(payload);
+      markFunnelApplied(handoffPayload);
       isFunnelRun = true;
-      currentHandoffTs = Number(payload.ts) || Date.now();
-      if (payload.skipAnim) {
+      currentHandoffTs = Number(handoffPayload.ts) || Date.now();
+      if (handoffPayload.skipAnim) {
         skipCalcAnim = true;
         autoAdvance = false;
         hideVeil({ immediate: true });
@@ -342,42 +370,21 @@ export function initEntryFlow() {
       }
     }
 
-    // 3. Explicit URL intent (?menu=1 or ?panel=...)
+    // 3. 显式 URL 意图（?menu=1 或 ?panel=...）
     hideVeil();
-    if (intent.menu) {
+    if (plan.type === 'intent') {
       setFallbackVisible(true);
-      window.toggleHomeMenu?.(true);
+      if (plan.menu) {
+        window.toggleHomeMenu?.(true);
+        return;
+      }
+      const action = PANEL_ACTIONS[plan.panel];
+      if (action === 'calc') window.calc?.(true);
+      else window[action]?.();
       return;
     }
-    if (intent.panel) {
-      const p = String(intent.panel);
-      if (p === 'form') {
-        setFallbackVisible(true);
-        window.TJOpenForm?.();
-        return;
-      }
-      if (p === 'calendar') {
-        setFallbackVisible(true);
-        window.openCalendarMode?.();
-        return;
-      }
-      if (p === 'archive') {
-        setFallbackVisible(true);
-        window.openArchiveModal?.();
-        return;
-      }
-      if (p === 'guide') {
-        setFallbackVisible(true);
-        window.openNoviceGuide?.();
-        return;
-      }
-      if (p === 'demo' && typeof window.calc === 'function') {
-        window.calc(true);
-        return;
-      }
-    }
 
-    // 4. Direct visit to index.html without handoff or active report
+    // 4. 直接访问 index.html：没有交接、也没有正在展示的报告
     if (!isReportVisible() && !document.getElementById('formModal')?.classList.contains('open')) {
       setFallbackVisible(true);
       const target = flow.focusTarget();
