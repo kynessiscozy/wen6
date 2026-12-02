@@ -1,37 +1,102 @@
-/* ============================================================
-   tools2 · 工具系统入口
-   ------------------------------------------------------------
-   注册全部重构工具。bootstrap() 由 src/main.js 在文件末尾
-   （所有旧 IIFE 之后）显式调用，确保 openToolPage/closeToolPage
-   最终由本系统接管。
-   ============================================================ */
-import './tools2.css';
-import { register, installGlobal } from './runtime.js';
-import { career } from './career.js';
-import { date } from './date.js';
-import { daily } from './daily.js';
-import { name } from './name.js';
-import { oracle } from './oracle.js';
-import { lottery } from './lottery.js';
-import { zodiac } from './zodiac.js';
-import { relation } from './relation.js';
-import { answerbook } from './answerbook.js';
-import { calendar } from './calendar.js';
-import { fengshui } from './fengshui.js';
-import { style } from './style.js';
-import { horoscope } from './horoscope.js';
-import { tarot } from './tarot.js';
-import { mbti } from './mbti.js';
-import { exportPdfTool } from './export.js';
+/**
+ * Tools 2.0 bootstrap & modal dispatcher.
+ * Overrides window.openToolPage and window.closeToolPage once loaded,
+ * powering all 13 catalog tools + fullscreen calendar + legacy wealth/layoff.
+ */
 
-[
-  career, date, style, daily,
-  name, oracle, lottery, zodiac, horoscope, tarot, mbti, relation, answerbook, calendar,
-  fengshui,
-  exportPdfTool,
-].forEach(register);
+import { renderHoroscopeTool, renderTarotTool, renderMbtiTool } from './western-tools.js';
+import {
+  renderCalendarTool,
+  renderDailyTool,
+  renderDateTool,
+  renderFengshuiTool,
+  renderCareerTool,
+  renderRelationTool,
+  renderZodiacTool,
+  renderAnswerBookTool,
+  renderOracleTool,
+  renderNameTool,
+  renderLotteryTool,
+  renderStyleTool,
+} from './life-tools.js';
+import { openToolPage as legacyOpenToolPage } from '../tools/center.js';
+import { focusSafely } from '../ui/focus.js';
 
-export function bootstrap() {
-  installGlobal();
+const TOOL_RENDERERS = {
+  horoscope: renderHoroscopeTool,
+  tarot: renderTarotTool,
+  mbti: renderMbtiTool,
+  calendar: renderCalendarTool,
+  daily: renderDailyTool,
+  date: renderDateTool,
+  fengshui: renderFengshuiTool,
+  career: renderCareerTool,
+  relation: renderRelationTool,
+  zodiac: renderZodiacTool,
+  answerbook: renderAnswerBookTool,
+  oracle: renderOracleTool,
+  name: renderNameTool,
+  lottery: renderLotteryTool,
+  style: renderStyleTool,
+};
+
+let returnFocusEl = null;
+let keyBound = false;
+
+export function closeToolPage2() {
+  const modal = document.getElementById('toolModal');
+  if (modal) {
+    modal.classList.remove('open', 'cal-fullscreen');
+  }
+  document.getElementById('calFab')?.classList.remove('active');
+  if (returnFocusEl?.isConnected) {
+    focusSafely(returnFocusEl);
+  }
+  returnFocusEl = null;
+
+  if (window._returnToAI) {
+    window._returnToAI = false;
+    setTimeout(() => window.openAsk?.(), 120);
+  }
 }
 
+export function openToolPage2(type) {
+  const modal = document.getElementById('toolModal');
+  const out = document.getElementById('toolModalContent');
+  if (!modal || !out) return;
+
+  window._activeTool = type;
+  returnFocusEl = document.activeElement;
+
+  const renderer = TOOL_RENDERERS[type];
+  if (!renderer) {
+    // Fall back to legacy center.js for wealth / layoff
+    modal.classList.remove('cal-fullscreen');
+    legacyOpenToolPage(type);
+    return;
+  }
+
+  modal.classList.toggle('cal-fullscreen', type === 'calendar');
+  out.innerHTML = '';
+  renderer(out);
+  modal.classList.add('open');
+  requestAnimationFrame(() => {
+    focusSafely(modal.querySelector('.tool-sheet-close'));
+  });
+}
+
+export function bootstrap() {
+  if (typeof window === 'undefined') return;
+  window._tools2Ready = true;
+  window.openToolPage = openToolPage2;
+  window.closeToolPage = closeToolPage2;
+
+  if (!keyBound) {
+    keyBound = true;
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('toolModal')?.classList.contains('open')) {
+        closeToolPage2();
+      }
+    });
+  }
+}

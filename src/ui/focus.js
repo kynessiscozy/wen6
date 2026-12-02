@@ -1,6 +1,18 @@
-/** Focus is helpful, but unsupported options must never interrupt a workflow. */
-export function focusSafely(element) {
-  if (!element || typeof element.focus !== 'function') return;
-  try { element.focus({ preventScroll: true }); }
-  catch (_) { try { element.focus(); } catch (_) {} }
+/**
+ * Safe focus helper that avoids jarring scroll jumps and gracefully handles
+ * detached or non-focusable nodes.
+ */
+export function focusSafely(el) {
+  if (!el || typeof el.focus !== 'function') return false;
+  try {
+    el.focus({ preventScroll: true });
+    return true;
+  } catch {
+    try {
+      el.focus();
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }

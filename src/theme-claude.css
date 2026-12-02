@@ -211,23 +211,168 @@
   }
 }
 
-/* The selected guide supplies an identity accent, not a page-wide palette.
-   Shared app surfaces and text continue to follow the user's light/dark mode;
-   character illustrations keep their own scene colors in character-theme.css. */
-html[data-home-theme] {
-  --accent-h: var(--trait-h, 18);
-  --accent-s: var(--trait-s, 62%);
-  --accent-l: var(--trait-accent-l, 34%);
-  --c-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
-  --c-accent-hover: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) - 6%));
-  --c-accent-soft: color-mix(in srgb, var(--c-accent) 10%, var(--c-surface));
-  --c-accent-text: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) - 6%));
-  --c-on-accent: #fff;
-  --result-scene-bg: hsl(var(--accent-h), 29%, 13%);
+/* ============================================================
+   漏斗页 ↔ 预告页 ↔ 结果页 · 六位引路人统一视觉令牌
+   ------------------------------------------------------------
+   深色（默认）：与 funnel.html & #funnelTeaser 同源的深墨色基底 + 金属微光描边；
+   浅色（纸面）：素宣白底 + 克制低饱和引路人墨色强调，彻底告别生硬赭橙胶囊。
+   ============================================================ */
+[data-theme="dark"] {
+  --c-bg:            #090f17;
+  --c-bg-2:          #0d1622;
+  --c-surface:       #111c29;
+  --c-surface-2:     rgba(20, 33, 48, .72);
+  --c-surface-3:     rgba(255, 255, 255, .06);
+  --c-surface-4:     rgba(255, 255, 255, .11);
+  --c-overlay:       rgba(5, 8, 14, .68);
+
+  --c-border:        rgba(185, 219, 239, .14);
+  --c-border-2:      rgba(185, 219, 239, .24);
+  --c-border-3:      rgba(185, 219, 239, .38);
+
+  --c-text:          #eef5fa;
+  --c-text-2:        rgba(232, 241, 248, .78);
+  --c-text-3:        rgba(210, 226, 238, .58);
+  --c-text-4:        rgba(196, 216, 230, .42);
+  --c-text-hi:       #ffffff;
+  --c-on-accent:     #09131d;
+
+  --accent-h: 204;
+  --accent-s: 58%;
+  --accent-l: 78%;
+  --c-accent:        #b9dbef;
+  --c-accent-hover:  #d4e8f5;
+  --c-accent-soft:   rgba(185, 219, 239, .13);
+  --c-accent-text:   #d4e8f5;
+  --c-btn-top:       #315d7a;
+  --c-btn-bottom:    #18374e;
+  --c-shade-rgb:     9, 15, 23;
+  --c-accent-rgb:    185, 219, 239;
+
+  --c-shadow-0:  none;
+  --c-shadow-1:  0 2px 10px rgba(0, 0, 0, .24);
+  --c-shadow-2:  0 8px 24px rgba(0, 0, 0, .32);
+  --c-shadow-3:  0 14px 40px rgba(0, 0, 0, .46);
+  --c-scheme: dark;
 }
-html[data-home-theme][data-theme="dark"] {
-  --c-accent-soft: color-mix(in srgb, var(--c-accent) 15%, var(--c-surface-2));
-  --c-accent-text: hsl(var(--accent-h), var(--accent-s), 82%);
+
+/* 1. 月白 Moonfox — 寒月银蓝 */
+html[data-home-theme="moonfox"][data-theme="dark"],
+html[data-home-theme="wenwen"][data-theme="dark"] {
+  --c-bg: #090f17; --c-bg-2: #0e1824; --c-surface: #111f2b;
+  --c-surface-2: rgba(17, 31, 43, .76); --c-surface-3: rgba(185, 219, 239, .08); --c-surface-4: rgba(185, 219, 239, .14);
+  --c-border: rgba(185, 219, 239, .14); --c-border-2: rgba(185, 219, 239, .26); --c-border-3: rgba(185, 219, 239, .42);
+  --c-accent: #b9dbef; --c-accent-hover: #d4e8f5; --c-accent-soft: rgba(185, 219, 239, .13); --c-accent-text: #d4e8f5;
+  --c-on-accent: #09131d; --c-btn-top: #315d7a; --c-btn-bottom: #18374e;
+  --c-shade-rgb: 9, 15, 23; --c-accent-rgb: 185, 219, 239;
+  --accent-h: 204; --accent-s: 58%; --accent-l: 78%; --trait-h: 204; --trait-color: #b9dbef;
+  --result-scene-bg: #090f17;
+}
+html[data-home-theme="moonfox"][data-theme="light"],
+html[data-home-theme="wenwen"][data-theme="light"] {
+  --c-accent: #2c5773; --c-accent-hover: #1e4259; --c-accent-soft: rgba(44, 87, 115, .09); --c-accent-text: #21455c;
+  --c-on-accent: #ffffff; --accent-h: 204; --accent-s: 45%; --accent-l: 31%; --trait-h: 204; --trait-color: #2c5773;
+  --result-scene-bg: #0e1a27;
+}
+
+/* 2. 焱绒 Diyan — 沉金玄火 */
+html[data-home-theme="diyan"][data-theme="dark"],
+html[data-home-theme="zhiya"][data-theme="dark"] {
+  --c-bg: #0e0a07; --c-bg-2: #16100a; --c-surface: #1c140b;
+  --c-surface-2: rgba(28, 20, 11, .78); --c-surface-3: rgba(223, 179, 108, .08); --c-surface-4: rgba(223, 179, 108, .15);
+  --c-border: rgba(223, 179, 108, .15); --c-border-2: rgba(223, 179, 108, .28); --c-border-3: rgba(223, 179, 108, .44);
+  --c-text: #fbf3e4; --c-text-2: rgba(246, 233, 211, .78); --c-text-3: rgba(220, 201, 166, .6);
+  --c-accent: #dfb36c; --c-accent-hover: #f0d6a6; --c-accent-soft: rgba(223, 179, 108, .14); --c-accent-text: #f0d6a6;
+  --c-on-accent: #1a1106; --c-btn-top: #8a6428; --c-btn-bottom: #4a3212;
+  --c-shade-rgb: 14, 10, 7; --c-accent-rgb: 223, 179, 108;
+  --accent-h: 36; --accent-s: 62%; --accent-l: 65%; --trait-h: 36; --trait-color: #dfb36c;
+  --result-scene-bg: #0e0a07;
+}
+html[data-home-theme="diyan"][data-theme="light"],
+html[data-home-theme="zhiya"][data-theme="light"] {
+  --c-accent: #825c24; --c-accent-hover: #67471a; --c-accent-soft: rgba(130, 92, 36, .09); --c-accent-text: #6a4919;
+  --c-on-accent: #ffffff; --accent-h: 36; --accent-s: 56%; --accent-l: 33%; --trait-h: 36; --trait-color: #825c24;
+  --result-scene-bg: #171009;
+}
+
+/* 3. 玉宸 Yuchen — 青玉苍金 */
+html[data-home-theme="yuchen"][data-theme="dark"],
+html[data-home-theme="qinglan"][data-theme="dark"] {
+  --c-bg: #10140e; --c-bg-2: #161d14; --c-surface: #1d251a;
+  --c-surface-2: rgba(29, 37, 26, .78); --c-surface-3: rgba(211, 221, 166, .08); --c-surface-4: rgba(211, 221, 166, .15);
+  --c-border: rgba(211, 221, 166, .15); --c-border-2: rgba(211, 221, 166, .27); --c-border-3: rgba(211, 221, 166, .42);
+  --c-text: #f5f5e9; --c-text-2: rgba(235, 238, 220, .78); --c-text-3: rgba(215, 221, 194, .6);
+  --c-accent: #d3dda6; --c-accent-hover: #e9efc8; --c-accent-soft: rgba(211, 221, 166, .13); --c-accent-text: #e9efc8;
+  --c-on-accent: #131a10; --c-btn-top: #566440; --c-btn-bottom: #313e26;
+  --c-shade-rgb: 16, 20, 14; --c-accent-rgb: 211, 221, 166;
+  --accent-h: 72; --accent-s: 42%; --accent-l: 76%; --trait-h: 72; --trait-color: #d3dda6;
+  --result-scene-bg: #10140e;
+}
+html[data-home-theme="yuchen"][data-theme="light"],
+html[data-home-theme="qinglan"][data-theme="light"] {
+  --c-accent: #4c5d37; --c-accent-hover: #3b4a2a; --c-accent-soft: rgba(76, 93, 55, .10); --c-accent-text: #3a4929;
+  --c-on-accent: #ffffff; --accent-h: 86; --accent-s: 26%; --accent-l: 29%; --trait-h: 86; --trait-color: #4c5d37;
+  --result-scene-bg: #131a12;
+}
+
+/* 4. 夕瑶 Xingling — 绯霞胭脂 */
+html[data-home-theme="xingling"][data-theme="dark"],
+html[data-home-theme="rongrong"][data-theme="dark"] {
+  --c-bg: #1b0d18; --c-bg-2: #241120; --c-surface: #2d1624;
+  --c-surface-2: rgba(45, 22, 36, .78); --c-surface-3: rgba(255, 154, 198, .08); --c-surface-4: rgba(255, 154, 198, .16);
+  --c-border: rgba(255, 154, 198, .15); --c-border-2: rgba(255, 154, 198, .28); --c-border-3: rgba(255, 154, 198, .44);
+  --c-text: #fff3f8; --c-text-2: rgba(250, 226, 238, .78); --c-text-3: rgba(242, 200, 220, .6);
+  --c-accent: #ff9ac6; --c-accent-hover: #ffd6e8; --c-accent-soft: rgba(255, 154, 198, .14); --c-accent-text: #ffd6e8;
+  --c-on-accent: #220d1a; --c-btn-top: #b05082; --c-btn-bottom: #7a2f59;
+  --c-shade-rgb: 27, 13, 24; --c-accent-rgb: 255, 154, 198;
+  --accent-h: 334; --accent-s: 88%; --accent-l: 78%; --trait-h: 334; --trait-color: #ff9ac6;
+  --result-scene-bg: #1b0d18;
+}
+html[data-home-theme="xingling"][data-theme="light"],
+html[data-home-theme="rongrong"][data-theme="light"] {
+  --c-accent: #8f3964; --c-accent-hover: #732b4f; --c-accent-soft: rgba(143, 57, 100, .09); --c-accent-text: #742b50;
+  --c-on-accent: #ffffff; --accent-h: 330; --accent-s: 43%; --accent-l: 39%; --trait-h: 330; --trait-color: #8f3964;
+  --result-scene-bg: #241020;
+}
+
+/* 5. 星罗 Xingluo — 深空星靛 */
+html[data-home-theme="xingluo"][data-theme="dark"],
+html[data-home-theme="luye"][data-theme="dark"] {
+  --c-bg: #0a0d20; --c-bg-2: #101530; --c-surface: #141a33;
+  --c-surface-2: rgba(20, 26, 51, .78); --c-surface-3: rgba(169, 188, 245, .08); --c-surface-4: rgba(169, 188, 245, .16);
+  --c-border: rgba(169, 188, 245, .15); --c-border-2: rgba(169, 188, 245, .28); --c-border-3: rgba(169, 188, 245, .44);
+  --c-text: #f0f3ff; --c-text-2: rgba(226, 232, 252, .78); --c-text-3: rgba(194, 203, 233, .6);
+  --c-accent: #a9bcf5; --c-accent-hover: #d5defc; --c-accent-soft: rgba(169, 188, 245, .14); --c-accent-text: #d5defc;
+  --c-on-accent: #0b1026; --c-btn-top: #46548c; --c-btn-bottom: #2a3460;
+  --c-shade-rgb: 10, 13, 32; --c-accent-rgb: 169, 188, 245;
+  --accent-h: 225; --accent-s: 76%; --accent-l: 80%; --trait-h: 225; --trait-color: #a9bcf5;
+  --result-scene-bg: #0a0d20;
+}
+html[data-home-theme="xingluo"][data-theme="light"],
+html[data-home-theme="luye"][data-theme="light"] {
+  --c-accent: #3d4d82; --c-accent-hover: #2e3b68; --c-accent-soft: rgba(61, 77, 130, .09); --c-accent-text: #2f3d6c;
+  --c-on-accent: #ffffff; --accent-h: 226; --accent-s: 36%; --accent-l: 37%; --trait-h: 226; --trait-color: #3d4d82;
+  --result-scene-bg: #0e132b;
+}
+
+/* 6. 絮羽 Muse — 暮紫鎏金 */
+html[data-home-theme="muse"][data-theme="dark"],
+html[data-home-theme="suyan"][data-theme="dark"] {
+  --c-bg: #160d1a; --c-bg-2: #1f1325; --c-surface: #24162b;
+  --c-surface-2: rgba(36, 22, 43, .78); --c-surface-3: rgba(230, 207, 154, .08); --c-surface-4: rgba(230, 207, 154, .16);
+  --c-border: rgba(230, 207, 154, .15); --c-border-2: rgba(230, 207, 154, .28); --c-border-3: rgba(230, 207, 154, .44);
+  --c-text: #faf3e0; --c-text-2: rgba(242, 232, 212, .78); --c-text-3: rgba(216, 203, 224, .6);
+  --c-accent: #e6cf9a; --c-accent-hover: #f4e7c3; --c-accent-soft: rgba(230, 207, 154, .14); --c-accent-text: #f4e7c3;
+  --c-on-accent: #1a101f; --c-btn-top: #6b3f7a; --c-btn-bottom: #43224f;
+  --c-shade-rgb: 22, 13, 26; --c-accent-rgb: 230, 207, 154;
+  --accent-h: 42; --accent-s: 58%; --accent-l: 75%; --trait-h: 282; --trait-color: #e6cf9a;
+  --result-scene-bg: #160d1a;
+}
+html[data-home-theme="muse"][data-theme="light"],
+html[data-home-theme="suyan"][data-theme="light"] {
+  --c-accent: #674178; --c-accent-hover: #513160; --c-accent-soft: rgba(103, 65, 120, .09); --c-accent-text: #533262;
+  --c-on-accent: #ffffff; --accent-h: 282; --accent-s: 30%; --accent-l: 36%; --trait-h: 282; --trait-color: #674178;
+  --result-scene-bg: #1d1124;
 }
 
 /* 兼容旧组件的主题别名：由语义令牌派生，不再重复维护一套配色。 */

@@ -1,0 +1,8 @@
+{
+  "name": "问问大师",
+  "description": "问问大师 wen6.0：沉浸式命理推演应用，以东方命理与西方星象为双主线，结合引路人叙事、可交互星盘、工具中心与 Google Gemini 问问对话。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

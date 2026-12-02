@@ -21,15 +21,17 @@
     shareQuery = location.search;
   }
   try {
-    var payload = JSON.parse(localStorage.getItem('wen_funnel_v1') || 'null');
-    if ((payload && !payload.applied && payload.bd) || localStorage.getItem('wen_load_profile_v1')) return;
+    var rawPayload = localStorage.getItem('wen_funnel_v1') || sessionStorage.getItem('wen_funnel_v1');
+    var payload = JSON.parse(rawPayload || 'null');
+    var loadProfileId = localStorage.getItem('wen_load_profile_v1') || sessionStorage.getItem('wen_load_profile_v1');
+    if ((payload && !payload.applied && payload.bd) || loadProfileId) return;
   } catch (_) { /* Storage may be unavailable; the entrance still works. */ }
   location.replace('./funnel.html' + shareQuery);
 })();
 </script>
 
-<meta name="theme-color" content="#faf9f5">
-<!-- 与 funnel.html 一致：从主屏启动时不弹 Safari 工具栏；状态栏保持默认可读样式（浅色主题下白字会看不清，故不用 black-translucent） -->
+<meta name="theme-color" content="#090f17">
+<!-- 与 funnel.html 一致：从主屏启动时不弹 Safari 工具栏 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="问问大师 wen6.0：一款沉浸式命理推演应用。以东方命理与西方星象为双主线，结合引路人叙事、可交互星盘与问问对话。">
 <link rel="manifest" href="./manifest.webmanifest?sharecode=GLG66364RT">
@@ -38,14 +40,20 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-twins.png">
 
 <script>
-  /* 用系统字体及应用主题，选择特质后再加载对应角色。 */
+  /* 默认与漏斗页 / 引路人预告页保持统一的深墨色质感，用户可在设置中自由切换浅色纸面主题。 */
   (function () {
     try {
-      var p = localStorage.getItem('tj_theme') || 'system';
+      var p = localStorage.getItem('tj_theme') || 'dark';
       var m = (p === 'light' || p === 'dark') ? p
-            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
       document.documentElement.setAttribute('data-theme', m);
       document.documentElement.style.colorScheme = m;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        var bgs = { moonfox: '#090f17', diyan: '#0e0a07', yuchen: '#10140e', xingling: '#1b0d18', xiyao: '#1b0d18', xingluo: '#0a0d20', muse: '#160d1a' };
+        var savedPersona = (localStorage.getItem('wen_funnel_persona') || localStorage.getItem('tj_home_theme') || 'moonfox').toLowerCase();
+        meta.setAttribute('content', m === 'light' ? '#f8f7f3' : (bgs[savedPersona] || '#090f17'));
+      }
     } catch (e) {}
     // A worker from an older visit may still serve cached, incompatible scripts
     // alongside the new HTML. Check for its update as soon as possible.
@@ -80,7 +88,8 @@
     }
     // 开发服务器下不注册 Service Worker：它会把改动前的 HTML / 脚本缓存下来，
     // 让本地预览看起来「点了没反应」。生产构建（dist / 预览）才启用离线缓存。
-    var isDevServer = location.port === '5173' || location.port === '5174';
+    var isDevServer = location.port === '5173' || location.port === '5174' || location.port === '3000' ||
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1' || /^ais-dev-/i.test(location.hostname);
     if ('serviceWorker' in navigator && !navigator.serviceWorker.controller && !isDevServer) {
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('./sw.js').catch(function () {});
@@ -116,10 +125,10 @@
   if (hasIntent) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
   var pending = null;
   try {
-    var raw = localStorage.getItem('wen_funnel_v1');
+    var raw = localStorage.getItem('wen_funnel_v1') || sessionStorage.getItem('wen_funnel_v1');
     if (raw) { var p = JSON.parse(raw); if (p && !p.applied && p.bd) pending = p; }
   } catch (e) {}
-  root.dataset.handoff = (pending && !hasIntent) ? 'pending' : 'none';
+  root.dataset.handoff = (pending && !pending.skipAnim && !hasIntent) ? 'pending' : 'none';
 })();
 </script>
 
@@ -584,6 +593,7 @@
       <span class="p2-menu-bars"></span>
     </button>
     <div class="mode-top-group east-mode-group" id="eastModeGroup" role="tablist" aria-label="命理内容切换" hidden><button class="mode-top-switch active" type="button" role="tab" data-east="s-ming" aria-selected="true" onclick="TJOpenResultView('s-ming')">命盘</button><button class="mode-top-switch" type="button" role="tab" data-east="s-yun" aria-selected="false" onclick="TJOpenResultView('s-yun')">运势</button><button class="mode-top-switch" type="button" role="tab" data-east="s-rel" aria-selected="false" onclick="TJOpenResultView('s-rel')">关系</button></div>
+    <div class="mode-top-group astro-mode-group" id="astroModeGroup" role="tablist" aria-label="星相内容切换" hidden><button class="mode-top-switch active" type="button" role="tab" data-astro="astro" aria-selected="true" onclick="TJActivateAstroTab('astro')">本命</button><button class="mode-top-switch" type="button" role="tab" data-astro="horo" aria-selected="false" onclick="TJActivateAstroTab('horo')">运程</button><button class="mode-top-switch" type="button" role="tab" data-astro="num" aria-selected="false" onclick="TJActivateAstroTab('num')">灵数</button></div>
     <div class="result-top-title" id="p2TopTitle" hidden></div>
     <div class="p2-actions">
       <button class="p2-act share-fab" id="p2ShareBtn" type="button" onclick="openPosterShare()" title="分享海报" aria-label="分享海报"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>

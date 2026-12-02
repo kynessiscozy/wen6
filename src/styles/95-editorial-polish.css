@@ -1,0 +1,1049 @@
+/* ============================================================
+   95-editorial-polish.css · Unified Obsidian-Ink Luxury Polish
+   ------------------------------------------------------------
+   Loaded AFTER enhance.css & character-report.css in src/main.js
+   so it cleanly establishes:
+     1. Polished 3D Star Theater observatory frame, HUD & Planet Rail
+     2. Unclipped, crisp floating bottom dock (.ig-dock & WEN center)
+     3. Unified obsidian-ink header, segmented tabs, cards & footer bar
+        matching public/funnel.html and #funnelTeaser.
+   ============================================================ */
+
+/* ---------- 1. Unified Result Top Bar & Segmented Switcher ---------- */
+html[data-theme] body #page2 .p2-top {
+  background: color-mix(in srgb, var(--c-bg) 86%, transparent) !important;
+  border-bottom: 1px solid var(--c-border) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #page2 .p2-top .p2-act,
+html[data-theme] body #page2 .p2-top .p2-menu-btn {
+  border: 1px solid var(--c-border) !important;
+  background: color-mix(in srgb, var(--c-surface) 82%, transparent) !important;
+  color: var(--c-text-2) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #page2 .p2-top .p2-act:hover,
+html[data-theme] body #page2 .p2-top .p2-menu-btn:hover {
+  border-color: var(--c-border-2) !important;
+  color: var(--c-text-hi) !important;
+  background: var(--c-surface-2) !important;
+}
+
+html[data-theme] body #page2 .east-mode-group,
+html[data-theme] body #page2 .astro-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--c-border);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+}
+
+html[data-theme] body #page2 .east-mode-group .mode-top-switch,
+html[data-theme] body #page2 .astro-mode-group .mode-top-switch {
+  min-width: 0 !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--c-text-3) !important;
+  font: 500 12.5px/1 var(--sf) !important;
+  letter-spacing: 0.06em;
+  box-shadow: none !important;
+  transition: background 0.18s ease, color 0.18s ease !important;
+}
+
+/* Disable liquid-glass.css diagonal shimmer ghosting inside top switcher pills */
+html[data-theme] body #page2 .east-mode-group .mode-top-switch::before,
+html[data-theme] body #page2 .east-mode-group .mode-top-switch::after,
+html[data-theme] body #page2 .astro-mode-group .mode-top-switch::before,
+html[data-theme] body #page2 .astro-mode-group .mode-top-switch::after {
+  content: none !important;
+  display: none !important;
+}
+
+@media (max-width: 440px) {
+  html[data-theme] body #page2 .east-mode-group .mode-top-switch,
+  html[data-theme] body #page2 .astro-mode-group .mode-top-switch {
+    padding: 0 11px !important;
+    font-size: 12px !important;
+    letter-spacing: 0.03em;
+  }
+}
+
+html[data-theme] body #page2 .east-mode-group .mode-top-switch:hover,
+html[data-theme] body #page2 .astro-mode-group .mode-top-switch:hover {
+  color: var(--c-text-hi) !important;
+  background: var(--c-surface-3) !important;
+}
+
+html[data-theme] body #page2 .east-mode-group .mode-top-switch.active,
+html[data-theme] body #page2 .astro-mode-group .mode-top-switch.active {
+  background: var(--c-accent-soft) !important;
+  color: var(--c-accent-text) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 28%, transparent) !important;
+}
+
+/* Hide frozen cursor bullseye & noisy floating particle specks on result pages */
+html[data-theme] body.report-active .cursor-ring,
+html[data-theme] body.report-active .cursor-dot,
+html[data-theme] body.report-active .particles {
+  display: none !important;
+}
+
+@media (hover: none), (pointer: coarse) {
+  html[data-theme] body .cursor-ring,
+  html[data-theme] body .cursor-dot {
+    display: none !important;
+  }
+}
+
+/* ---------- 2. Fixed Bottom Dock (.ig-dock) — Zero Clipping, Restrained Craft ---------- */
+html[data-theme] body .ig-dock.tab-bar {
+  background: rgba(var(--c-shade-rgb, 9, 15, 23), 0.84) !important;
+  border: 1px solid var(--c-border-2) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(22px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+}
+
+html[data-theme="light"] body .ig-dock.tab-bar {
+  background: rgba(250, 248, 244, 0.9) !important;
+  border: 1px solid var(--c-border-2) !important;
+  box-shadow: 0 12px 32px rgba(24, 24, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+
+html[data-theme] body .ig-dock .tab-item {
+  color: var(--c-text-3) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  gap: 3px !important;
+}
+
+html[data-theme] body .ig-dock .tab-item:hover {
+  color: var(--c-text-hi) !important;
+  background: color-mix(in srgb, var(--c-surface-3) 65%, transparent) !important;
+}
+
+html[data-theme] body .ig-dock .tab-item.active {
+  color: var(--c-accent-text) !important;
+  background: var(--c-accent-soft) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 26%, transparent) !important;
+}
+
+html[data-theme] body .ig-dock .tab-item .ig-nav-icon {
+  width: 21px !important;
+  height: 21px !important;
+  stroke-width: 1.7 !important;
+}
+
+html[data-theme] body .ig-dock .tab-item.active .ig-nav-icon {
+  stroke-width: 2.1 !important;
+  filter: none !important;
+}
+
+html[data-theme] body .ig-dock .tab-item .tab-label,
+html[data-theme] body .ig-dock .tab-item span:last-child {
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.04em;
+}
+
+/* Fix center WEN FAB clipping (beats enhance.css 46px override) */
+html[data-theme] body .ig-dock .ai-fab[data-view="wen"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--c-text-2) !important;
+  filter: none !important;
+  overflow: visible !important;
+}
+
+html[data-theme] body .ig-dock .ai-fab[data-view="wen"]:hover {
+  transform: none !important;
+  filter: none !important;
+  color: var(--c-text-hi) !important;
+  background: color-mix(in srgb, var(--c-surface-3) 55%, transparent) !important;
+}
+
+html[data-theme] body .ig-dock .ai-fab[data-view="wen"] .ai-fab-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, var(--c-accent) 18%, var(--c-surface-2)) !important;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 48%, transparent) !important;
+  color: var(--c-accent-text) !important;
+  box-shadow: none !important;
+  flex: 0 0 auto !important;
+}
+
+html[data-theme] body .ig-dock .ai-fab[data-view="wen"] .ai-fab-icon svg {
+  width: 16px !important;
+  height: 16px !important;
+  filter: none !important;
+}
+
+html[data-theme] body .ig-dock .ai-fab[data-view="wen"] .ai-fab-text {
+  display: block !important;
+  position: static !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font: 600 10px/1.1 var(--sf) !important;
+  letter-spacing: 0.08em !important;
+  color: inherit !important;
+  opacity: 0.88 !important;
+}
+
+html[data-theme] body.wen-page .ig-dock .ai-fab[data-view="wen"] {
+  background: var(--c-accent-soft) !important;
+  color: var(--c-accent-text) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 32%, transparent) !important;
+}
+
+html[data-theme] body.wen-page .ig-dock .ai-fab[data-view="wen"] .ai-fab-icon {
+  background: var(--c-accent) !important;
+  border-color: var(--c-accent) !important;
+  color: var(--c-on-accent) !important;
+}
+
+/* ---------- 3. Polished 3D Star Theater (#s-astro) ---------- */
+html[data-theme] body #s-astro .astro-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--c-bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+html[data-theme] body #s-astro .astro-tab {
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  color: var(--c-text-3);
+}
+
+html[data-theme] body #s-astro .astro-tab b {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme] body #s-astro .astro-tab small {
+  font-size: 10.5px;
+  color: var(--c-text-4);
+}
+
+html[data-theme] body #s-astro .astro-tab.active {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 26%, transparent);
+}
+
+html[data-theme] body #s-astro .astro-tab.active small {
+  color: color-mix(in srgb, var(--c-accent-text) 82%, transparent);
+}
+
+#s-astro .western-core-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#s-astro .western-core-stack > .glass {
+  margin-bottom: 0;
+}
+
+.w3d-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 0;
+}
+
+/* Override enhance.css full-bleed negative margin & flat border-radius */
+html[data-theme] body #s-astro .w3d-hero {
+  position: relative !important;
+  width: 100% !important;
+  height: 348px !important;
+  margin: 0 !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--c-border-2) !important;
+  background: radial-gradient(ellipse 80% 70% at 50% 42%, color-mix(in srgb, var(--c-accent) 10%, var(--result-scene-bg, #090f17)) 0%, var(--result-scene-bg, #090f17) 78%) !important;
+  overflow: hidden !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-theme] body #s-astro .astro-pane > .w3d-hero {
+  margin-bottom: 14px !important;
+}
+
+@media (min-width: 760px) {
+  html[data-theme] body #s-astro .w3d-hero {
+    height: 420px !important;
+  }
+}
+
+.w3d-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  pointer-events: none;
+}
+
+.w3d-stage-kicker {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: rgba(244, 238, 228, 0.62);
+  text-transform: uppercase;
+}
+
+html[data-theme] body #s-astro .w3d-reset {
+  position: static !important;
+  pointer-events: auto;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(var(--c-shade-rgb, 9, 15, 23), 0.56) !important;
+  color: rgba(247, 241, 230, 0.88) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  display: grid !important;
+  place-items: center !important;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.28s ease !important;
+}
+
+html[data-theme] body #s-astro .w3d-reset:hover {
+  border-color: color-mix(in srgb, var(--c-accent) 65%, transparent) !important;
+  color: var(--c-accent) !important;
+  transform: rotate(-120deg) !important;
+}
+
+/* Refined Typographic Observatory Bottom HUD */
+html[data-theme] body #s-astro .w3d-ov {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 3 !important;
+  padding: 36px 18px 15px !important;
+  background: linear-gradient(180deg, transparent 0%, rgba(var(--c-shade-rgb, 9, 15, 23), 0.72) 48%, rgba(var(--c-shade-rgb, 9, 15, 23), 0.94) 100%) !important;
+  pointer-events: none;
+}
+
+.w3d-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.w3d-hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+}
+
+.w3d-hud-item span {
+  font-size: 10.5px;
+  color: rgba(244, 238, 228, 0.56);
+  letter-spacing: 0.1em;
+}
+
+.w3d-hud-item b {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: #f9f4eb;
+  letter-spacing: 0.04em;
+}
+
+.w3d-hud-sep {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.w3d-hud-sub {
+  margin-top: 9px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(244, 238, 228, 0.66);
+  letter-spacing: 0.02em;
+}
+
+/* Focused Planet Inspection Readout inside HUD */
+.w3d-hud-focus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.w3d-hud-focus-top {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.w3d-hud-focus-top b {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-accent);
+}
+
+.w3d-hud-focus-top span {
+  font-size: 12px;
+  color: #f9f4eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.w3d-hud-focus-mean {
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(244, 238, 228, 0.8);
+  max-width: 520px;
+}
+
+/* Interactive Horizontal Planet Inspector Rail */
+.w3d-planet-rail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.w3d-planet-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.w3d-pbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font: 500 12px/1 var(--sf);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.w3d-pbtn:hover {
+  border-color: var(--c-border-2);
+  color: var(--c-text-hi);
+  background: var(--c-surface-2);
+}
+
+.w3d-pbtn.active {
+  border-color: color-mix(in srgb, var(--c-accent) 48%, transparent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  font-weight: 600;
+}
+
+.w3d-pbtn:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .w3d-pbtn {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  html[data-theme] body #s-astro .w3d-reset {
+    width: 44px !important;
+    height: 44px !important;
+  }
+}
+
+/* ---------- 4. Quiet Single-Row Report Footer & Unified Cards ---------- */
+html[data-theme] body #page2 .report-exits {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+html[data-theme] body #page2 .report-exits-label {
+  font-size: 12px;
+  color: var(--c-text-3);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme] body #page2 .report-exits-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-theme] body #page2 .report-exits-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--c-border-2);
+  background: transparent;
+  color: var(--c-text-2);
+  font: 500 12px/1 var(--sf);
+  cursor: pointer;
+}
+
+html[data-theme] body #page2 .report-exits-btn:hover {
+  border-color: color-mix(in srgb, var(--c-accent) 45%, transparent);
+  color: var(--c-accent-text);
+  background: var(--c-accent-soft);
+}
+
+/* Refine inner glass cards (NEVER box the frameless #toolHubRoot.tool-hub) */
+html[data-theme] body #page2 .glass:not(.tool-hub),
+html[data-theme] body #page2 .qr-card {
+  background: var(--c-surface) !important;
+  border: 1px solid var(--c-border) !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+}
+
+/* Restore clean editorial hairline underline tabs across 命盘 / 运势 / 关系 / 星相 */
+html[data-theme] body #page2 .ming-tabs,
+html[data-theme] body #page2 .yun-tabs,
+html[data-theme] body #page2 .rel-tabs,
+html[data-theme] body #page2 .wastro-tabs,
+html[data-theme] body #page2 .whoro-tabs,
+html[data-theme] body #page2 .wnum-tabs {
+  background: transparent !important;
+  border-bottom: 1px solid var(--c-border) !important;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+html[data-theme] body #page2 .ming-tab,
+html[data-theme] body #page2 .yun-tab,
+html[data-theme] body #page2 .rel-tab,
+html[data-theme] body #page2 .wastro-tab,
+html[data-theme] body #page2 .whoro-tab,
+html[data-theme] body #page2 .wnum-tab {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--c-text-3) !important;
+}
+
+html[data-theme] body #page2 .ming-tab:hover,
+html[data-theme] body #page2 .yun-tab:hover,
+html[data-theme] body #page2 .rel-tab:hover,
+html[data-theme] body #page2 .wastro-tab:hover,
+html[data-theme] body #page2 .whoro-tab:hover,
+html[data-theme] body #page2 .wnum-tab:hover {
+  background: transparent !important;
+  color: var(--c-text-hi) !important;
+}
+
+html[data-theme] body #page2 .ming-tab.active,
+html[data-theme] body #page2 .yun-tab.active,
+html[data-theme] body #page2 .rel-tab.active,
+html[data-theme] body #page2 .wastro-tab.active,
+html[data-theme] body #page2 .whoro-tab.active,
+html[data-theme] body #page2 .wnum-tab.active {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--c-accent-text) !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme] body #page2 .ming-tab.active::after,
+html[data-theme] body #page2 .yun-tab.active::after,
+html[data-theme] body #page2 .rel-tab.active::after,
+html[data-theme] body #page2 .wastro-tab.active::after,
+html[data-theme] body #page2 .whoro-tab.active::after,
+html[data-theme] body #page2 .wnum-tab.active::after {
+  background: var(--c-accent) !important;
+}
+
+/* Keep refined pill style exclusively for inner .structure-tab switcher */
+html[data-theme] body #page2 .structure-tab {
+  border-color: var(--c-border) !important;
+  color: var(--c-text-3) !important;
+  background: var(--c-surface-2) !important;
+}
+
+html[data-theme] body #page2 .structure-tab.active {
+  background: var(--c-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--c-accent) 36%, transparent) !important;
+  color: var(--c-accent-text) !important;
+}
+
+/* Remove stale pill backgrounds on inactive top switcher buttons from claude-ui.css */
+html[data-theme] body #page2 .p2-top #eastModeGroup .mode-top-switch:not(.active),
+html[data-theme] body #page2 .p2-top #astroModeGroup .mode-top-switch:not(.active) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ---------- 5. Restored & Refined Tools Hub (#s-adv / #toolHubRoot) ---------- */
+html[data-theme] body #page2 #toolHubRoot.tool-hub {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 6px 0 18px !important;
+  overflow: visible !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-hub-visible-head {
+  order: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 0 2px;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-hub-heading {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-hub-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--c-text-hi);
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-hub-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--c-text-3);
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-hub-controls {
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-ctrl-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--c-border-2);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font: 500 12px/1 var(--sf);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-ctrl-btn.active {
+  background: var(--c-accent-soft) !important;
+  color: var(--c-accent-text) !important;
+  border-color: color-mix(in srgb, var(--c-accent) 44%, transparent) !important;
+  font-weight: 600;
+}
+
+/* Responsive Toolbar: never slice category chips in half on 390px screens */
+html[data-theme] body #page2 #toolHubRoot .tool-catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 6px !important;
+  padding: 0 2px !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-category-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 0;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-category-chip {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font: 500 12px/1 var(--sf);
+  letter-spacing: 0.02em;
+  transform: none;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-category-chip:hover {
+  border-color: var(--c-border-2);
+  color: var(--c-text-hi);
+  background: var(--c-surface-2);
+  transform: none;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-category-chip.is-active {
+  background: var(--c-accent-soft) !important;
+  color: var(--c-accent-text) !important;
+  border-color: color-mix(in srgb, var(--c-accent) 44%, transparent) !important;
+  font-weight: 600;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-view-toggle-btn {
+  height: 32px !important;
+  min-width: 0 !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--c-border-2) !important;
+  background: var(--c-surface) !important;
+  color: var(--c-text-2) !important;
+  font: 500 12px/1 var(--sf) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-view-toggle-btn:hover,
+html[data-theme] body #page2 #toolHubRoot .tool-view-toggle-btn.is-grid {
+  background: var(--c-accent-soft) !important;
+  color: var(--c-accent-text) !important;
+  border-color: color-mix(in srgb, var(--c-accent) 44%, transparent) !important;
+  transform: none !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot.view-mode-grid .tool-hub-controls {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  html[data-theme] body #page2 #toolHubRoot .tool-catalog-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  html[data-theme] body #page2 #toolHubRoot .tool-category-filter {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
+  }
+  html[data-theme] body #page2 #toolHubRoot .tool-category-chip {
+    padding: 0 9.5px;
+    font-size: 11.5px;
+    min-height: 30px;
+  }
+  html[data-theme] body #page2 #toolHubRoot .tool-view-toggle-btn {
+    align-self: flex-end;
+    height: 30px !important;
+    padding: 0 11px !important;
+    font-size: 11.5px !important;
+  }
+}
+
+/* Sleek Obsidian / Paper Portrait Cards (replaces garish neon glow & low-contrast badges) */
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait {
+  background-color: var(--c-surface) !important;
+  background-image: linear-gradient(165deg, color-mix(in srgb, var(--c-accent) 5%, transparent) 0%, transparent 52%) !important;
+  border: 1px solid var(--c-border-2) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  opacity: 0.94;
+}
+
+html[data-theme="light"] body #page2 #toolHubRoot .tool-card-portrait {
+  box-shadow: 0 14px 32px rgba(24, 24, 24, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait.is-active-center {
+  border-color: color-mix(in srgb, var(--c-accent) 42%, var(--c-border-2)) !important;
+  background-color: var(--c-surface) !important;
+  background-image:
+    linear-gradient(to top,
+      color-mix(in srgb, var(--tool-color) 18%, transparent) 0%,
+      color-mix(in srgb, var(--tool-color) 6%, transparent) 34%,
+      transparent 66%),
+    linear-gradient(165deg, color-mix(in srgb, var(--c-accent) 9%, transparent) 0%, transparent 48%) !important;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.36), inset 0 1px 0 color-mix(in srgb, var(--c-accent) 26%, transparent) !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="light"] body #page2 #toolHubRoot .tool-card-portrait.is-active-center {
+  box-shadow: 0 18px 40px rgba(24, 24, 24, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait.is-active-center::before {
+  opacity: 0.22 !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait .tc-p-badge {
+  color: var(--c-accent-text) !important;
+  background: var(--c-accent-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 32%, transparent) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait .tc-p-title {
+  font-weight: 600 !important;
+  letter-spacing: 0.03em;
+  color: var(--c-text-hi) !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait .tc-p-group {
+  color: var(--c-accent-text) !important;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait .tc-p-pills span {
+  background: var(--c-surface-2) !important;
+  border: 1px solid var(--c-border) !important;
+  color: var(--c-text-2) !important;
+  font-weight: 500;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait .tc-p-desc {
+  color: var(--c-text-2) !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait .tc-p-btn {
+  background: var(--c-surface-2) !important;
+  border: 1px solid var(--c-border-2) !important;
+  color: var(--c-text-hi) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait.is-active-center .tc-p-btn,
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait:hover .tc-p-btn {
+  background: var(--c-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--c-accent) 44%, transparent) !important;
+  color: var(--c-accent-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-card-portrait.is-active-center .tc-p-btn:hover {
+  background: var(--c-accent) !important;
+  border-color: var(--c-accent) !important;
+  color: var(--c-on-accent) !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-ring-arrow {
+  border: 1px solid var(--c-border-2) !important;
+  background: color-mix(in srgb, var(--c-surface-2) 86%, transparent) !important;
+  color: var(--c-text-hi) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24) !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-ring-arrow:hover {
+  background: var(--c-accent) !important;
+  color: var(--c-on-accent) !important;
+  border-color: var(--c-accent) !important;
+}
+
+html[data-theme] body #page2 #toolHubRoot .tool-ring-hint {
+  color: var(--c-text-3) !important;
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- 6. Harmonize WEN Full-Page Chat (#aiSheet) with Active Guide Palette ---------- */
+html[data-theme] body #aiSheet {
+  --chat-surface: var(--c-bg);
+  --chat-card: var(--c-surface);
+  --chat-hero-a: color-mix(in srgb, var(--c-surface) 92%, var(--c-accent));
+  --chat-hero-b: var(--c-bg);
+  --chat-ink: var(--c-text-hi);
+  --chat-muted: var(--c-text-3);
+  --chat-line: var(--c-border);
+  --chat-user-a: var(--c-accent-soft);
+  --chat-user-b: var(--c-accent-soft);
+  border-color: var(--c-border-2) !important;
+}
+
+html[data-theme="dark"] body #aiSheet {
+  --chat-surface: var(--c-bg);
+  --chat-card: var(--c-surface);
+  --chat-hero-a: color-mix(in srgb, var(--c-surface) 90%, var(--c-accent));
+  --chat-hero-b: var(--c-bg);
+  --chat-ink: var(--c-text-hi);
+  --chat-muted: var(--c-text-3);
+  --chat-line: var(--c-border);
+}
+
+html[data-theme] body #aiSheet .ai-masthead {
+  background:
+    radial-gradient(ellipse at 78% 40%, color-mix(in srgb, var(--c-accent) 16%, transparent), transparent 46%),
+    linear-gradient(180deg, var(--chat-hero-a) 0%, var(--chat-hero-b) 100%) !important;
+  border-bottom: 1px solid var(--c-border) !important;
+}
+
+html[data-theme] body #aiSheet .ai-identity-mark {
+  background: var(--c-accent-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 36%, transparent) !important;
+  color: var(--c-accent-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #aiSheet .ai-master-twins-glow {
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--c-accent) 22%, transparent), transparent 68%) !important;
+}
+
+html[data-theme] body #aiSheet .ai-twin-orbit {
+  fill: color-mix(in srgb, var(--c-accent) 44%, transparent) !important;
+  stroke: color-mix(in srgb, var(--c-accent) 34%, transparent) !important;
+}
+
+html[data-theme] body #aiSheet .ai-basis-pill {
+  background: var(--c-surface) !important;
+  border: 1px solid var(--c-border) !important;
+  color: var(--c-text-2) !important;
+}
+
+html[data-theme] body #aiSheet .ai-basis-pill.active {
+  background: var(--c-accent-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 44%, transparent) !important;
+  color: var(--c-accent-text) !important;
+}
+
+html[data-theme] body #aiSheet .ai-context {
+  background: var(--c-surface) !important;
+  border: 1px solid var(--c-border) !important;
+  color: var(--c-text-3) !important;
+}
+
+html[data-theme] body #aiSheet .chat-bubble-ai {
+  background: var(--c-surface) !important;
+  border: 1px solid var(--c-border) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #aiSheet .chat-bubble-user {
+  background: var(--c-accent-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 36%, transparent) !important;
+  color: var(--c-text-hi) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #aiSheet .ai-input-row {
+  background: var(--c-surface) !important;
+  border: 1px solid var(--c-border-2) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] body #aiSheet .ai-send {
+  background: var(--c-accent) !important;
+  color: var(--c-on-accent) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- 7. Global Accent Contrast Guards & Western Cards ---------- */
+html[data-theme] body .answerbook-theme-btn.active,
+html[data-theme] body .tj-date-choice.best::before,
+html[data-theme] body .gs-seg-opt.active,
+html[data-theme] body .nav-item.active {
+  color: var(--c-on-accent) !important;
+}
+
+/* Harmonize Western Trio cards with guide accent instead of hardcoded terracotta */
+html[data-theme] body #s-astro .w-trio-card {
+  border: 1px solid var(--c-border) !important;
+  border-top: 2px solid color-mix(in srgb, var(--c-accent) 42%, transparent) !important;
+  background: var(--c-surface-2) !important;
+  border-radius: 16px !important;
+}
+
+html[data-theme] body #s-astro .w-trio-card.sun {
+  border-top-color: var(--c-accent) !important;
+}
+
+html[data-theme] body #s-astro .w-planet-tile {
+  border: 1px solid var(--c-border) !important;
+  background: var(--c-surface-2) !important;
+  border-radius: 14px !important;
+}
+
+/* Keep back-to-top quiet and tucked clear of content */
+html[data-theme] body #page2 .back-to-top {
+  right: 12px !important;
+  bottom: calc(var(--ig-dock-height, 66px) + 22px + env(safe-area-inset-bottom, 0px)) !important;
+  border: 1px solid var(--c-border-2) !important;
+  background: rgba(var(--c-shade-rgb, 9, 15, 23), 0.72) !important;
+  color: var(--c-text-2) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] body #page2 .back-to-top {
+  background: rgba(250, 248, 244, 0.86) !important;
+}

@@ -1,809 +1,644 @@
-/* Guide perspectives are separate from the chart: same facts, different
-   reading priorities and reflective prompts, never a second prediction. */
-#page2 .guide-perspective {
-  margin: 0 0 16px;
-  padding: 18px 20px;
-  border: 1px solid var(--c-border, #dedbd4);
-  border-left: 3px solid var(--c-accent, #d97757);
-  border-radius: 14px;
-  background: var(--c-surface, #fff);
-  color: var(--c-text, #3d3b37);
-}
-.guide-perspective-kicker { margin: 0 0 6px; color: var(--c-accent, #b6533a); font-size: 12px; font-weight: 700; }
-.guide-perspective-title { margin: 0 0 8px; color: var(--c-text-hi, #262624); font-size: 17px; line-height: 1.4; }
-.guide-perspective-facts, .guide-perspective-prompt { margin: 0 0 7px; font-size: 13px; line-height: 1.65; }
-.guide-perspective-facts { color: var(--c-text-2, #666); }
-.guide-perspective-note { margin: 9px 0 0; color: var(--c-text-2, #666); font-size: 11px; line-height: 1.5; }
+/* ============================================================
+   character-report.css · Editorial Destiny Dossier (#s-report)
+   ------------------------------------------------------------
+   Restrained museum-editorial aesthetic unified with funnel.html
+   and #funnelTeaser: seamless full-bleed cover fade, crisp hairline
+   architectural coordinates, scannable editorial insight stream,
+   and numbered reading chapters. Zero nested boxes, zero pill clutter.
+   ============================================================ */
 
-/* 引路人指引：同一张路线表在报告页也做成可点按钮，只改阅读顺序。 */
-.guide-route-title { margin: 14px 0 8px; color: var(--c-text-hi, #262624); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
-.guide-route { display: grid; gap: 7px; margin: 0; }
-.guide-route-btn { display: grid; grid-template-columns: 24px 1fr 14px; gap: 9px; align-items: center;
-  width: 100%; padding: 9px 10px; border: 1px solid var(--c-border, #dedbd4); border-radius: 10px;
-  background: var(--c-surface-2, #faf8f4); color: var(--c-text, #3d3b37);
-  font: inherit; text-align: left; cursor: pointer;
-  transition: border-color .2s ease, background .2s ease, transform .16s ease; }
-.guide-route-btn:hover { border-color: var(--c-accent, #d97757); }
-.guide-route-btn:active { transform: scale(.99); }
-.guide-route-btn:focus-visible { outline: 2px solid var(--c-accent, #d97757); outline-offset: 2px; }
-.guide-route-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
-  background: var(--c-accent, #d97757); color: #fff; font-size: 10px; font-weight: 700; }
-.guide-route-copy b { display: block; font-size: 12.5px; line-height: 1.45; }
-.guide-route-copy small { display: block; margin-top: 2px; color: var(--c-text-2, #666); font-size: 11px; line-height: 1.5; }
-.guide-route-go { color: var(--c-accent, #b6533a); font-size: 16px; }
-@media (max-width: 420px){
-.guide-route-btn { grid-template-columns: 22px 1fr 12px; gap: 7px; padding: 8px; }
+#page2 .p2-inner {
+  max-width: 960px;
 }
 
-@media (forced-colors: active){
-#page2 .guide-perspective { color: CanvasText; background: Canvas; border-color: CanvasText; }
-  #page2 .guide-perspective :is(.guide-perspective-kicker, .guide-perspective-title, .guide-perspective-facts, .guide-perspective-prompt, .guide-perspective-note) { color: CanvasText; }
-  #page2 .guide-route :is(.guide-route-title, .guide-route-btn, .guide-route-copy b, .guide-route-copy small, .guide-route-go) { color: CanvasText; }
-  #page2 .guide-route-btn { border-color: CanvasText; background: Canvas; }
-  #page2 .guide-route-num { background: CanvasText; color: Canvas; }
+/* Keep the fixed destination dock comfortably clear of scroll content. */
+body.report-active #page2 .p2-scroll {
+  margin-bottom: calc(var(--ig-dock-height, 66px) + 18px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-/* One continuous overview: the selected figure accompanies the actual chart. */
-#page2 .result-character-hero {
-  --result-character-accent: #ecc1ae;
-  /* 这张报告主卡始终是深色场景；即使全局切到浅色，也使用适合深底的五行文字色。 */
-  --wx-mu: #7fc45f;
-  --wx-huo: #e87a5f;
-  --wx-tu: #d9a34e;
-  --wx-jin: #cfc08a;
-  --wx-shui: #63b6dc;
+#s-report.active {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ---------- Dossier Shell ---------- */
+.rep-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  color: var(--c-text);
+  font-family: var(--sf);
+}
+
+/* ---------- 1. Cover Masthead ---------- */
+.rep-cover {
+  --rep-cover-accent: var(--c-accent);
   position: relative;
   isolation: isolate;
-  min-height: 320px;
-  margin: 0 calc(var(--sp-4, 16px) * -1) 18px;
   overflow: hidden;
-  color: #fff9f1;
-  background: var(--result-scene-bg, #19181c);
+  border-radius: 22px;
+  border: 1px solid var(--c-border);
+  background: var(--result-scene-bg, var(--c-surface));
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px clamp(18px, 4vw, 32px) 26px;
 }
-.result-character-scene {
+
+.rep-cover-media {
   position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  height: 330px;
-  overflow: hidden;
-  background: var(--result-scene-bg, #19181c);
+  inset: 0;
+  z-index: 0;
   pointer-events: none;
+  overflow: hidden;
 }
-.result-character-scene picture, .result-character-backdrop {
+
+.rep-cover-media picture,
+.rep-cover-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.result-character-backdrop { object-fit: cover; opacity: .72; }
-.result-character-scene::before, .result-character-scene::after {
-  content: '';
+
+.rep-cover-img {
+  object-fit: cover;
+  object-position: 68% 18%;
+  opacity: 0.72;
+  transform: scale(1.02);
+  transition: transform 1.2s ease;
+}
+
+.rep-cover-veil {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(var(--c-shade-rgb, 9, 15, 23), 0.52) 0%, rgba(var(--c-shade-rgb, 9, 15, 23), 0.18) 38%, rgba(var(--c-shade-rgb, 9, 15, 23), 0.88) 76%, var(--result-scene-bg, #090f17) 100%),
+    linear-gradient(90deg, rgba(var(--c-shade-rgb, 9, 15, 23), 0.86) 0%, rgba(var(--c-shade-rgb, 9, 15, 23), 0.56) 52%, transparent 92%);
 }
-.result-character-scene::before {
-  z-index: 1;
-  background: radial-gradient(ellipse at 75% 35%, transparent 12%, rgba(14, 13, 18, .28) 78%);
+
+[data-theme="light"] .rep-cover {
+  --rep-cover-accent: color-mix(in srgb, var(--c-accent) 32%, #f4efe6);
+  background: var(--result-scene-bg, #0e1620);
+  border-color: var(--c-border-2);
 }
-.result-character-scene::after {
-  z-index: 3;
-  background: linear-gradient(90deg, hsla(var(--accent-h), 30%, 7%, .96) 0%, hsla(var(--accent-h), 30%, 7%, .83) 30%, hsla(var(--accent-h), 30%, 7%, .28) 57%, transparent 80%),
-    linear-gradient(0deg, var(--result-scene-bg, #19181c) 0%, transparent 40%);
-}
-.result-character-figure {
-  position: absolute;
-  z-index: 2;
-  top: -3%;
-  right: -3%;
-  width: 67%;
-  height: 118%;
-}
-.result-character-portrait, .result-character-blink, .result-character-speaking {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center top;
-}
-.result-character-blink { opacity: 0; animation: result-character-blink 7.2s linear infinite; }
-.result-character-speaking { opacity: 0; }
-.is-speaking .result-character-speaking { animation: result-character-speaking 1.8s steps(1, end); }
-@keyframes result-character-blink { 0%, 91%, 95%, 100% { opacity: 0; } 92%, 94% { opacity: 1; } }
-@keyframes result-character-speaking {
-  0%, 24%, 50%, 75%, 100% { opacity: 0; }
-  12%, 37%, 63%, 88% { opacity: 1; }
-}
-.result-character-copy {
+
+.rep-cover-bar {
   position: relative;
-  z-index: 3;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0 8px;
-  padding: 18px clamp(20px, 4vw, 32px) 0;
-  color: #fff9f1;
-  pointer-events: none;
-}
-.result-character-kicker {
-  grid-area: 1 / 1;
+  z-index: 2;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  color: var(--result-character-accent);
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.3;
 }
-.result-character-mark {
+
+.rep-guide-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: rgba(247, 241, 230, 0.9);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.rep-guide-seal {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid currentColor;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  font-size: 10px;
-}
-.result-character-demo { padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .35); }
-.result-character-reselect, .result-character-hint-button {
-  min-height: 40px;
-  padding: 0 3px;
-  border: 0;
-  background: transparent;
-  color: #fff3e7;
-  font: 600 11px/1.2 var(--sf, sans-serif);
-  text-shadow: 0 1px 8px #090a12;
-  cursor: pointer;
-  pointer-events: auto;
-}
-.result-character-reselect:hover, .result-character-hint-button:hover { text-decoration: underline; }
-.result-character-reselect:focus-visible, .result-character-hint-button:focus-visible {
-  outline: 2px solid #fff !important;
-  outline-offset: 2px !important;
-}
-.result-character-controls { grid-area: 1 / 2; }
-.result-character-hint-button { color: #fff9f1; font-weight: 500; }
-.result-character-hint {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  max-width: 300px;
-  margin: 5px 0 8px;
-  padding: 8px 10px;
-  border-left: 1px solid var(--result-character-accent);
-  background: rgba(10, 12, 20, .74);
-}
-.result-character-hint p { margin: 0; color: #fffaf4; font-size: 12px; line-height: 1.6; }
-.result-character-reading { grid-column: 1 / -1; grid-row: 2; padding-top: 13px; }
-.result-character-title {
-  margin: 0 0 7px;
-  color: #fffaf4 !important;
-  font: 600 clamp(25px, 3vw, 31px)/1.25 var(--serif, serif) !important;
-}
-.result-character-description { max-width: 220px; margin: 0; color: #e4e2e8; font-size: 12px; line-height: 1.6; }
-
-/* The original collapsible overview remains the sole source of eastern data. */
-.result-character-overview { position: relative; z-index: 2; padding: 2px clamp(20px, 4vw, 32px) 18px; }
-.result-overview-heading {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-}
-#page2 .result-character-overview .qr-card {
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: visible;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  color: #fff9f1;
-  animation: none;
-}
-#page2 .result-character-overview .qr-head {
-  max-width: min(57%, 330px);
-  min-height: 32px;
-  margin: 0 0 7px !important;
-  color: #fff9f1;
-}
-.result-character-overview .qr-badge { display: none; }
-/* Older browsers without inert must not tab into the clipped reading. */
-#page2 .result-character-overview .qr-collapsed .qr-body { visibility: hidden; }
-/* All three readings use a compact fold affordance rather than a second title. */
-#page2 .result-character-overview .qr-title {
-  color: #e9ded4 !important;
-  font: 600 11px/1.3 var(--sf, sans-serif) !important;
-}
-.result-character-overview .qr-toggle { border-color: #fff3e7; }
-#page2 .result-character-overview .qr-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-  width: min(57%, 330px);
-  margin: 0 0 12px;
-}
-#page2 .result-character-overview .qr-item {
-  min-width: 0;
-  padding: 8px 7px !important;
-  border: 1px solid rgba(255, 245, 229, .18);
-  border-radius: 8px !important;
-  background: hsla(var(--accent-h), 30%, 6%, .72) !important;
-  text-align: left;
-}
-#page2 .result-character-overview .qr-l { color: #dfd4c9 !important; font-size: 11px; }
-#page2 .result-character-overview .qr-v { margin-top: 3px; color: #fffaf4 !important; font-size: 15px; font-weight: 650; }
-#page2 .result-character-overview .qr-summary {
-  max-width: 560px;
-  margin: 2px 0 10px;
-  padding: 11px 0 0;
-  border-top: 1px solid rgba(255, 245, 229, .22);
-  border-radius: 0 !important;
-  background: transparent;
-  color: #f3eee9 !important;
-  font-size: 13px !important;
-  line-height: 1.65;
-}
-#page2 .result-character-overview .qr-summary * { color: inherit !important; font-size: inherit !important; }
-#page2 .result-character-overview .qr-acts { display: flex; flex-wrap: wrap; gap: 6px; }
-#page2 .result-character-overview .qr-act {
-  min-height: 36px;
-  padding: 0 11px;
-  border: 1px solid rgba(255, 245, 229, .28);
-  background: rgba(15, 17, 24, .42);
-  color: #fff8f0;
-  font-size: 11px !important;
-}
-#page2 .result-character-overview .qr-act:focus-visible, #page2 .result-character-overview .qr-head:focus-visible {
-  outline: 2px solid #fff !important; outline-offset: 2px !important;
-}
-/* Beginner mode still has its separate teaching card, with this compact overview above it. */
-body.beginner-mode #p2Inner .sec .result-character-overview .qr-card { display: block !important; }
-body.beginner-mode #p2Inner .sec .result-character-overview .pro-toggle {
-  justify-content: flex-start;
-  width: min(57%, 330px);
-  margin: 0 0 10px;
-  border-color: rgba(255, 245, 229, .3);
-  background: rgba(17, 18, 23, .55);
-  color: #fff8f0;
-}
-
-/* Western canvases are the background, not a second screen below the figure. */
-.result-western-theatre { position: absolute; inset: 0; }
-#page2 .result-western-theatre .w3d-hero {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: hsl(var(--accent-h), 38%, 10%);
-}
-#page2 .result-western-theatre .w3d-ov { pointer-events: none; }
-#page2 .result-western-theatre .w3d-ov-chips b { color: inherit; font: inherit; }
-#page2 .result-western-theatre .w3d-reset { top: auto; right: 90px; bottom: 78px; }
-#page2 .result-western-theatre .w3d-loading {
-  z-index: 0;
-  align-items: flex-start;
-  padding: 90px 54% 75px 20px;
+  border: 1px solid color-mix(in srgb, var(--rep-cover-accent) 65%, rgba(255, 255, 255, 0.25));
+  color: var(--rep-cover-accent);
+  font-family: var(--serif);
   font-size: 11px;
-  letter-spacing: .05em;
-  background: radial-gradient(ellipse at 50% 40%, hsl(var(--accent-h), 40%, 21%) 0%, hsl(var(--accent-h), 38%, 10%) 78%);
-  pointer-events: none;
-}
-html[data-system-mode="western"] #page2 .result-character-hero { min-height: 340px; background: hsl(var(--accent-h), 38%, 10%); }
-html[data-system-mode="western"] #page2 .result-character-hero.has-hint { min-height: 405px; }
-html[data-system-mode="western"] .result-character-scene { height: 100%; background: transparent; }
-html[data-system-mode="western"] .result-character-scene picture { display: none; }
-html[data-system-mode="western"] .result-character-scene::before { background: none; }
-html[data-system-mode="western"] .result-character-scene::after {
-  background: linear-gradient(90deg, rgba(7, 10, 24, .7), rgba(7, 10, 24, .12) 55%, transparent 85%);
-}
-html[data-system-mode="western"] .result-character-figure { top: -1%; right: -6%; width: 57%; height: 118%; }
-
-/* Fortune and relationships use the same continuous scene + real reading,
-   instead of a companion banner followed by a second quick-read card. */
-#page2 .result-character-chapter {
-  position: relative;
-  isolation: isolate;
-  min-height: 220px;
-  margin: 0 calc(var(--sp-4, 16px) * -1) 18px;
-  overflow: hidden;
-  color: #fff9f1;
-  background: var(--result-scene-bg, #19181c);
-}
-.result-character-chapter::before, .result-character-chapter::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.result-character-chapter::before {
-  z-index: 0;
-  background: radial-gradient(ellipse at 76% 22%, color-mix(in srgb, var(--result-character-accent) 38%, transparent), transparent 56%);
-}
-.result-character-chapter::after {
-  z-index: 1;
-  top: 180px;
-  background: linear-gradient(0deg, var(--result-scene-bg, #19181c) 35%, transparent);
-}
-.result-chapter-figure {
-  position: absolute;
-  z-index: 1;
-  inset: -20px -28px auto auto;
-  width: 225px;
-  height: 335px;
-  -webkit-mask-image: linear-gradient(0deg, transparent 0%, #000 32%);
-  mask-image: linear-gradient(0deg, transparent 0%, #000 32%);
-  pointer-events: none;
-}
-.result-chapter-copy { position: relative; z-index: 2; max-width: 65%; padding: 21px 22px 0; pointer-events: none; }
-.result-chapter-kicker { margin: 0; color: var(--result-character-accent); font-size: 10px; font-weight: 700; }
-.result-chapter-overview { padding-top: 7px; }
-.result-chapter-reading { padding-bottom: 23px; padding-top: 8px; }
-.result-chapter-reading h2 { margin: 0 0 6px; color: #fffaf4 !important; font: 650 18px/1.3 var(--serif, serif); }
-.result-chapter-reading p { margin: 0; color: #e1e0e6; font-size: 12px; line-height: 1.6; }
-html[data-system-mode="western"] #page2 .result-character-chapter { min-height: 310px; border: 0; background: hsl(var(--accent-h), 38%, 10%); }
-html[data-system-mode="western"] .result-character-chapter::before,
-html[data-system-mode="western"] .result-character-chapter::after { display: none; }
-html[data-system-mode="western"] .result-chapter-figure {
-  top: -12px; right: -25px; width: 52%; height: 345px;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 25%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 25%);
-}
-html[data-system-mode="western"] .result-chapter-copy { max-width: 58%; }
-html[data-system-mode="western"] .result-chapter-kicker { color: var(--result-character-accent); }
-
-/* A small accessible control remains when the art is hidden. The image itself
-   stays pointer-transparent, so swiping across it still operates the 3D scene. */
-.result-portrait-toggle {
-  position: absolute;
-  z-index: 4;
-  right: 14px;
-  bottom: 78px;
-  min-height: 36px;
-  padding: 0 11px;
-  border: 1px solid rgba(255, 245, 229, .42);
-  border-radius: 999px;
-  background: rgba(7, 10, 24, .78);
-  color: #fff9f1;
-  font: 600 11px/1 var(--sf, sans-serif);
-  cursor: pointer;
-}
-.result-portrait-toggle:hover { background: rgba(26, 31, 49, .94); }
-.result-portrait-toggle:focus-visible { outline: 2px solid #fff !important; outline-offset: 3px !important; }
-html[data-system-mode="western"] .is-portrait-hidden .result-character-figure,
-html[data-system-mode="western"] .is-portrait-hidden .result-chapter-figure { visibility: hidden; opacity: 0; }
-
-@media (max-width: 420px){
-.result-character-figure { width: 78%; right: -9%; }
-  .result-chapter-figure { width: 200px; height: 300px; right: -32px; }
-  .result-chapter-copy { max-width: 67%; }
-  html[data-system-mode="western"] .result-character-figure { width: 65%; right: -10%; }
-}
-@media (max-width: 350px){
-.result-character-copy { padding-inline: 17px; }
-  .result-character-overview { padding-inline: 17px; }
-  #page2 .result-character-overview .qr-grid, #page2 .result-character-overview .qr-head { width: 59%; max-width: 59%; }
-  .result-chapter-copy { max-width: 66%; padding-left: 19px; }
-  .result-chapter-figure { width: 180px; height: 270px; }
-}
-@media (max-height: 450px) and (orientation: landscape){
-html[data-system-mode="western"] #page2 .result-character-hero,
-  html[data-system-mode="western"] #page2 .result-character-chapter { min-height: 280px; }
-}
-@media (prefers-reduced-motion: reduce){
-.result-character-blink, .result-character-speaking { display: none; animation: none; }
-  .result-western-theatre .w3d-load-ring { animation: none; }
-}
-@media (forced-colors: active){
-#page2 .result-character-hero, #page2 .result-character-chapter { background: Canvas; color: CanvasText; }
-  .result-character-scene, .result-chapter-figure, .result-portrait-toggle { display: none; }
-  .result-character-chapter::before, .result-character-chapter::after { display: none; }
-  .result-character-copy, .result-character-kicker, .result-character-description, .result-chapter-kicker,
-  .result-character-hint-button, .result-character-reselect, .result-character-hint p { color: CanvasText; text-shadow: none; }
-  .result-character-title, #page2 #characterResultHero .result-character-overview .qr-title,
-  #page2 .result-character-overview .qr-title,
-  #page2 .result-character-overview .qr-l, #page2 .result-character-overview .qr-v,
-  #page2 .result-character-overview .qr-summary, #page2 .result-character-overview .qr-act { color: CanvasText !important; }
-  .result-character-hint, #page2 .result-character-overview .qr-item,
-  #page2 .result-character-overview .qr-act { border-color: CanvasText; background: Canvas; }
-  .result-character-reselect:focus-visible, .result-character-hint-button:focus-visible { outline-color: Highlight !important; }
-  .result-western-theatre { position: relative; }
-  #page2 .result-western-theatre .w3d-hero { position: relative; height: auto; background: Canvas; }
-  /* Three sets an inline display:block on its canvas; override it in high contrast. */
-  #page2 .result-western-theatre canvas { display: none !important; }
-  #page2 .result-western-theatre .w3d-reset, #page2 .result-western-theatre .w3d-loading { display: none; }
-  #page2 .result-western-theatre .w3d-ov { position: relative; padding: 12px 20px; background: Canvas; }
-  #page2 .result-western-theatre .w3d-ov * { color: CanvasText; border-color: CanvasText; background: Canvas; }
-  html[data-system-mode="western"] #page2 .result-character-chapter,
-  html[data-system-mode="western"] #page2 .result-character-hero { min-height: 0; background: Canvas; }
-  html[data-system-mode="western"] .result-chapter-reading h2, html[data-system-mode="western"] .result-chapter-reading p,
-  html[data-system-mode="western"] .result-chapter-kicker { color: CanvasText !important; }
+  font-weight: 600;
+  flex: 0 0 auto;
 }
 
-/* V6.1 引路人视频立绘：poster 常驻，解码失败也不黑屏；不与表情静帧叠加。 */
-
-.result-character-video.is-ready { animation: guide-video-in .6s ease-out both; }
-.result-character-video.is-fallback { animation: none; }
-@keyframes guide-video-in { from { opacity: .72; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce){
-.result-character-video, .result-character-video.is-ready { animation: none; }
+.rep-guide-name {
+  font-weight: 600;
+  color: #f7f1e6;
 }
 
-/* ============================================================
-   同行主卡：先速读，再沿路线深入
-   ------------------------------------------------------------
-   宽屏把速读与阅读路线并列，人物场景独立收在右侧；窄屏按
-   「人物 → 命盘速读 → 阅读路线」顺序排列。所有数据节点仍沿用
-   原 DOM，只整理呈现，不重新计算或复制命盘结论。
-   ============================================================ */
-#page2 .p2-inner { max-width: 1040px; }
-
-#page2 .result-character-hero.is-guide-companion-merged {
-  min-height: 0;
-  margin-bottom: 24px;
-  border: 1px solid color-mix(in srgb, var(--result-character-accent) 34%, transparent);
-  border-radius: 24px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, .24);
-}
-html[data-system-mode="western"] #page2 .result-character-hero.is-guide-companion-merged,
-html[data-system-mode="western"] #page2 .result-character-hero.is-guide-companion-merged.has-hint {
-  min-height: 0;
-}
-#page2 .result-character-hero.is-guide-companion-merged::before {
-  content: '';
-  position: absolute;
-  z-index: 4;
-  inset: 0 auto auto 0;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(180deg, var(--result-character-accent), transparent 82%);
-  pointer-events: none;
-}
-
-/* 人物 / 星盘保持独立，避免内容压在图上争焦点。 */
-#page2 .is-guide-companion-merged .guide-companion-visual {
-  position: absolute;
-  z-index: 0;
-  inset: 0 0 0 auto;
-  width: 36%;
-  overflow: hidden;
-  background: var(--result-scene-bg, #19181c);
-}
-#page2 .is-guide-companion-merged .result-western-theatre { inset: 0; }
-#page2 .is-guide-companion-merged .result-character-scene {
-  inset: 0;
-  height: 100%;
-  background: transparent;
-}
-#page2 .is-guide-companion-merged .result-character-figure {
-  top: 0;
-  right: 0;
-  width: 100%;
-  height: 100%;
-}
-#page2 .is-guide-companion-merged .result-character-backdrop { opacity: .72; }
-#page2 .is-guide-companion-merged .result-portrait-toggle {
-  top: 12px;
-  right: 12px;
-  bottom: auto;
-}
-
-/* 内容底板负责身份与互动；数据和路线各自成为清晰的阅读分区。 */
-#page2 .is-guide-companion-merged .guide-companion-shell {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  width: 64%;
-  min-height: 0;
-  padding: 22px 24px 24px 28px;
-  background: linear-gradient(90deg, rgba(9, 10, 18, .985) 0%, rgba(9, 10, 18, .96) 76%, rgba(9, 10, 18, .68) 100%);
-  pointer-events: none;
-}
-#page2 .is-guide-companion-merged .guide-companion-shell > * { pointer-events: auto; }
-#page2 .is-guide-companion-merged .guide-companion-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  min-height: 32px;
-  padding: 0;
-  pointer-events: none;
-}
-#page2 .is-guide-companion-merged .guide-companion-head > * { pointer-events: auto; }
-#page2 .is-guide-companion-merged .result-character-kicker {
-  grid-area: auto;
-  font-size: 12px;
-  letter-spacing: .04em;
-  color: var(--result-character-accent);
-}
-#page2 .is-guide-companion-merged .result-character-controls {
-  grid-area: auto;
-  margin-left: auto;
-}
-#page2 .is-guide-companion-merged .result-character-hint-button {
-  min-height: 36px;
-  color: var(--result-character-accent);
-  text-shadow: none;
-}
-#page2 .is-guide-companion-merged .result-character-hint {
-  grid-column: auto;
-  grid-row: auto;
-  flex: 1 0 100%;
-  max-width: none;
-  margin: 4px 0 0;
-  padding: 8px 10px;
-  border-left: 2px solid var(--result-character-accent);
-  background: rgba(10, 12, 20, .78);
-}
-
-#page2 .is-guide-companion-merged .guide-companion-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  min-width: 0;
-}
-#page2 .is-guide-companion-merged .guide-companion-data,
-#page2 .is-guide-companion-merged .guide-companion-route { min-width: 0; }
-#page2 .is-guide-companion-merged .guide-companion-data {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 12px 13px;
-  border: 1px solid rgba(255, 249, 241, .13);
-  border-radius: 15px;
-  background: rgba(255, 255, 255, .045);
-}
-#page2 .is-guide-companion-merged .result-character-reading {
-  grid-column: auto;
-  grid-row: auto;
-  padding: 0;
-}
-#page2 .is-guide-companion-merged .result-character-title {
-  margin: 0 0 6px;
-  font: 600 clamp(20px, 2.2vw, 25px)/1.3 var(--serif, serif) !important;
-}
-#page2 .is-guide-companion-merged .result-character-description {
-  max-width: none;
+.rep-guide-role {
+  color: rgba(247, 241, 230, 0.64);
   font-size: 11.5px;
-  line-height: 1.6;
-}
-#page2 .is-guide-companion-merged .result-character-overview { padding: 0; }
-
-/* 快速信息对齐成同一张数据板，按钮留出稳定的点击间距。 */
-#page2 .is-guide-companion-merged .result-character-overview .qr-head,
-#page2 .is-guide-companion-merged .result-character-overview .qr-grid {
-  width: 100%;
-  max-width: none;
-}
-#page2 .is-guide-companion-merged .result-character-overview .qr-grid {
-  gap: 6px !important;
-  margin-bottom: 8px;
-}
-#page2 .is-guide-companion-merged .result-character-overview .qr-item { padding: 7px 8px !important; }
-#page2 .is-guide-companion-merged .result-character-overview .qr-summary {
-  max-width: none;
-  margin: 0 0 8px;
-  padding-top: 8px;
-}
-#page2 .is-guide-companion-merged .result-character-overview .qr-act {
-  min-height: 36px;
-  padding-inline: 9px;
-}
-body.beginner-mode #p2Inner .sec .is-guide-companion-merged .result-character-overview .pro-toggle {
-  width: 100%;
 }
 
-/* 引路人信息保留完整，但以独立面板和较紧凑的行距呈现。 */
-#page2 .is-guide-companion-merged .guide-perspective {
-  margin: 0;
-  padding: 14px;
-  border: 1px solid rgba(255, 249, 241, .14);
-  border-left: 2px solid var(--result-character-accent);
-  border-radius: 15px;
-  background: rgba(255, 255, 255, .045);
-  color: #fff9f1;
-}
-#page2 .is-guide-companion-merged .guide-perspective-kicker {
-  margin: 0 0 5px;
-  color: var(--result-character-accent) !important;
+.rep-demo-tag {
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--rep-cover-accent);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .14em;
 }
-#page2 .is-guide-companion-merged .guide-perspective-title {
-  margin: 0 0 6px;
-  color: #fffaf4 !important;
+
+.rep-ask-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(var(--c-shade-rgb, 9, 15, 23), 0.48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f7f1e6;
+  font: 500 12px/1 var(--sf);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.rep-ask-btn:hover {
+  border-color: color-mix(in srgb, var(--rep-cover-accent) 65%, transparent);
+  background: rgba(var(--c-shade-rgb, 9, 15, 23), 0.72);
+  color: var(--rep-cover-accent);
+}
+
+.rep-ask-btn:focus-visible {
+  outline: 2px solid var(--rep-cover-accent);
+  outline-offset: 2px;
+}
+
+.rep-cover-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: 96px;
+  max-width: 620px;
+}
+
+.rep-eyebrow {
+  margin: 0 0 10px;
+  color: var(--rep-cover-accent);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.rep-headline {
+  margin: 0 0 12px !important;
+  color: #f9f4eb !important;
+  font-family: var(--serif) !important;
+  font-size: clamp(23px, 4.2vw, 32px) !important;
+  font-weight: 500 !important;
+  line-height: 1.32 !important;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+
+.rep-hook {
+  margin: 0;
+  color: rgba(244, 238, 228, 0.84);
+  font-size: 14px;
+  line-height: 1.75;
+  max-width: 560px;
+}
+
+/* ---------- 2. Architectural Coordinates Ribbon ---------- */
+.rep-coords {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rep-coord-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease;
+}
+
+.rep-coord-block:hover {
+  border-color: var(--c-border-2);
+  background: var(--c-surface-2);
+  transform: translateY(-1px);
+}
+
+.rep-coord-block:active {
+  transform: scale(0.995);
+}
+
+.rep-coord-block:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.rep-coord-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.rep-coord-kicker {
+  color: var(--c-accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.rep-coord-meta {
+  color: var(--c-text-3);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  text-align: right;
+}
+
+.rep-pillars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rep-pillar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.rep-pillar-lbl {
+  color: var(--c-text-3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.rep-pillar-gz {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--c-text-hi);
+}
+
+.rep-pillar-gz em {
+  font-style: normal;
+}
+
+.rep-pillar-gz .wx-mu { color: var(--wx-mu); }
+.rep-pillar-gz .wx-huo { color: var(--wx-huo); }
+.rep-pillar-gz .wx-tu { color: var(--wx-tu); }
+.rep-pillar-gz .wx-jin { color: var(--wx-jin); }
+.rep-pillar-gz .wx-shui { color: var(--wx-shui); }
+
+.rep-west-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rep-west-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rep-west-cell span {
+  color: var(--c-text-3);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.rep-west-cell b {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-text-hi);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 3. Editorial Insight Stream ---------- */
+.rep-stream,
+.rep-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rep-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.rep-section-kicker {
+  color: var(--c-text-4);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.rep-section-head h3 {
+  margin: 0 !important;
+  color: var(--c-text-hi) !important;
+  font-family: var(--serif) !important;
+  font-size: 19px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0.02em;
+}
+
+.rep-insights-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--c-border);
+}
+
+.rep-insight {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 2px 22px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.rep-insight-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rep-insight-num {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-accent-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.rep-insight-kicker {
+  color: var(--c-text-3);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+}
+
+.rep-insight-title {
+  margin: 0 !important;
+  color: var(--c-text-hi) !important;
+  font-family: var(--serif) !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+}
+
+.rep-insight-body {
+  margin: 0;
+  color: var(--c-text-2);
+  font-size: 14px;
+  line-height: 1.8;
+  max-width: 68ch;
+}
+
+/* Hairline 4-Dimension Score Bars */
+.rep-score-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+
+.rep-score-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rep-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rep-score-head span {
+  color: var(--c-text-3);
+  font-size: 12px;
+}
+
+.rep-score-head b {
+  font-family: var(--serif);
   font-size: 16px;
+  font-weight: 600;
+  color: var(--c-text-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.rep-score-row.is-peak .rep-score-head b {
+  color: var(--c-accent-text);
+}
+
+.rep-score-track {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--c-surface-3);
+  overflow: hidden;
+}
+
+.rep-score-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--c-text-3) 55%, transparent);
+}
+
+.rep-score-row.is-peak .rep-score-track i {
+  background: var(--c-accent);
+}
+
+.rep-insight-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin-top: 2px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--c-accent-text);
+  font: 500 13px/1 var(--sf);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.rep-insight-link:hover {
+  opacity: 0.85;
+}
+
+.rep-insight-link:hover .rep-arrow {
+  transform: translateX(3px);
+}
+
+.rep-arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.rep-insight-link:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- 4. Curated Reading Chapters ---------- */
+.rep-chapter-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rep-chapter-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease;
+}
+
+.rep-chapter-row:hover {
+  border-color: var(--c-border-2);
+  background: var(--c-surface-2);
+  transform: translateY(-1px);
+}
+
+.rep-chapter-row:active {
+  transform: scale(0.99);
+}
+
+.rep-chapter-row:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.rep-chapter-num {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rep-chapter-copy {
+  min-width: 0;
+}
+
+.rep-chapter-copy b {
+  display: block;
+  color: var(--c-text-hi);
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.35;
 }
-#page2 .is-guide-companion-merged .guide-perspective-facts,
-#page2 .is-guide-companion-merged .guide-perspective-prompt {
-  margin: 0 0 5px;
-  color: rgba(255, 249, 241, .84);
+
+.rep-chapter-copy small {
+  display: block;
+  margin-top: 3px;
+  color: var(--c-text-3);
   font-size: 12px;
-  line-height: 1.55;
-}
-#page2 .is-guide-companion-merged .guide-route-title {
-  margin: 10px 0 7px;
-  color: var(--result-character-accent) !important;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .12em;
-}
-#page2 .is-guide-companion-merged .guide-route {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-}
-#page2 .is-guide-companion-merged .guide-route-btn {
-  grid-template-columns: 20px minmax(0, 1fr) 10px;
-  gap: 6px;
-  padding: 8px;
-  border-color: rgba(255, 249, 241, .18);
-  background: rgba(255, 255, 255, .055);
-  color: #fff9f1;
-  text-align: left;
-}
-#page2 .is-guide-companion-merged .guide-route-btn:hover { border-color: var(--result-character-accent); }
-#page2 .is-guide-companion-merged .guide-route-num {
-  width: 20px;
-  height: 20px;
-  background: var(--result-character-accent);
-  color: #101018;
-  font-size: 9px;
-}
-#page2 .is-guide-companion-merged .guide-route-copy b { font-size: 11.5px; line-height: 1.4; }
-#page2 .is-guide-companion-merged .guide-route-copy small {
-  margin-top: 2px;
-  color: rgba(255, 249, 241, .68);
-  font-size: 10.5px;
-  line-height: 1.4;
-}
-#page2 .is-guide-companion-merged .guide-route-go { color: var(--result-character-accent); font-size: 14px; }
-#page2 .is-guide-companion-merged .guide-perspective-note {
-  margin: 8px 0 0;
-  color: rgba(255, 249, 241, .62);
-  font-size: 10px;
   line-height: 1.45;
 }
 
-/* Tablets have enough width to keep the two reading panels side by side. */
-@media (min-width: 640px){
-#page2 .is-guide-companion-merged .guide-companion-body {
-    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
-    gap: 14px;
-  }
-}
-@media (max-width: 900px){
-#page2 .result-character-hero.is-guide-companion-merged,
-  html[data-system-mode="western"] #page2 .result-character-hero.is-guide-companion-merged,
-  html[data-system-mode="western"] #page2 .result-character-hero.is-guide-companion-merged.has-hint {
-    display: block;
-    min-height: 0;
-    border-radius: 18px;
-  }
-  #page2 .is-guide-companion-merged .guide-companion-visual {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    height: clamp(176px, 47vw, 204px);
-  }
-  html[data-system-mode="western"] #page2 .is-guide-companion-merged .guide-companion-visual {
-    height: clamp(220px, 50vw, 260px);
-  }
-  #page2 .is-guide-companion-merged .guide-companion-shell {
-    width: 100%;
-    min-height: 0;
-    gap: 12px;
-    padding: 14px 14px 16px;
-    background: linear-gradient(180deg, rgba(9, 10, 18, .97), rgba(9, 10, 18, .91));
-  }
-  #page2 .is-guide-companion-merged .guide-companion-body { gap: 12px; }
-  #page2 .is-guide-companion-merged .guide-companion-data { padding: 12px; }
-  #page2 .is-guide-companion-merged .guide-perspective { padding: 13px; }
-  #page2 .is-guide-companion-merged .result-portrait-toggle { top: 10px; right: 10px; }
-}
-@media (max-width: 380px){
-#page2 .is-guide-companion-merged .guide-route-btn {
-    grid-template-columns: 18px minmax(0, 1fr) 8px;
-    gap: 5px;
-    padding: 7px 6px;
-  }
-  #page2 .is-guide-companion-merged .guide-route-num { width: 18px; height: 18px; }
-  #page2 .is-guide-companion-merged .guide-route-copy b { font-size: 10.5px; }
-  #page2 .is-guide-companion-merged .guide-route-copy small { display: block; font-size: 10px; }
-}
-@media (max-height: 450px) and (orientation: landscape){
-html[data-system-mode="western"] #page2 .result-character-hero.is-guide-companion-merged { min-height: 320px; }
-}
-@media (forced-colors: active){
-#page2 .result-character-hero.is-guide-companion-merged,
-  #page2 .is-guide-companion-merged .guide-companion-visual,
-  #page2 .is-guide-companion-merged .guide-companion-shell { background: Canvas !important; color: CanvasText !important; border-color: CanvasText !important; }
-  #page2 .is-guide-companion-merged .guide-companion-data,
-  #page2 .is-guide-companion-merged .guide-perspective,
-  #page2 .is-guide-companion-merged .guide-route-btn,
-  #page2 .is-guide-companion-merged .result-character-hint { color: CanvasText !important; background: Canvas !important; border-color: CanvasText !important; }
-  #page2 .is-guide-companion-merged :is(.guide-perspective-kicker, .guide-perspective-title, .guide-perspective-facts, .guide-perspective-prompt, .guide-perspective-note, .guide-route-title, .guide-route-copy b, .guide-route-copy small, .guide-route-go, .result-character-kicker, .result-character-description, .result-character-hint-button, .result-character-hint p) { color: CanvasText !important; }
-  #page2 .is-guide-companion-merged .guide-route-num { background: CanvasText !important; color: Canvas !important; }
+.rep-chapter-go {
+  color: var(--c-text-4);
+  font-size: 15px;
+  transition: transform 0.2s ease, color 0.2s ease;
 }
 
-/* Keep the fixed destination dock outside the report's scroll viewport. */
-body.report-active #page2 .p2-scroll {
-  margin-bottom: calc(var(--ig-dock-height, 66px) + 20px + env(safe-area-inset-bottom, 0px)) !important;
-  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+.rep-chapter-row:hover .rep-chapter-go {
+  color: var(--c-accent-text);
+  transform: translateX(2px);
 }
 
-/* 头图冲击感（2026-11-13 用户反馈「呆呆站着」）：人物放大压场、光影聚焦、
-   入场 + 呼吸微动；仍用静态立绘，不放视频。 */
-#page2 .is-guide-companion-merged .guide-companion-visual::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: radial-gradient(ellipse 90% 62% at 68% 30%, hsla(var(--accent-h), 85%, 62%, .2), transparent 62%);
-  pointer-events: none;
-}
-#page2 .is-guide-companion-merged .result-character-figure {
-  top: -8%;
-  right: -4%;
-  width: 108%;
-  height: 116%;
-  filter: drop-shadow(-10px 14px 22px rgba(0, 0, 0, .5));
-  animation: hero-figure-in .9s cubic-bezier(.22, .8, .3, 1) both,
-    hero-figure-breathe 7s ease-in-out 1s infinite;
-}
-#page2 .is-guide-companion-merged .result-character-backdrop { opacity: .85; animation: hero-backdrop-drift 26s ease-in-out infinite alternate; }
-@keyframes hero-figure-in {
-  from { opacity: 0; transform: translateY(18px) scale(1.045); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes hero-figure-breathe {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-@keyframes hero-backdrop-drift {
-  from { transform: scale(1.03); }
-  to { transform: scale(1.11) translateX(-1.6%); }
-}
-@media (max-width: 900px){
-#page2 .is-guide-companion-merged .guide-companion-visual { height: clamp(238px, 62vw, 272px); }
-  html[data-system-mode="western"] #page2 .is-guide-companion-merged .guide-companion-visual { height: clamp(248px, 62vw, 280px); }
-  #page2 .is-guide-companion-merged .result-character-figure {
-    top: -18%;
-    right: -2%;
-    width: 104%;
-    height: 136%;
+/* ---------- Responsive Reflow ---------- */
+@media (max-width: 760px) {
+  .rep-coords {
+    grid-template-columns: 1fr;
+  }
+  .rep-score-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  .rep-chapter-list {
+    grid-template-columns: 1fr;
+  }
+  .rep-cover {
+    min-height: 280px;
+    padding: 16px 18px 22px;
+    border-radius: 20px;
+  }
+  .rep-cover-copy {
+    margin-top: 88px;
+  }
+  .rep-pillar-gz {
+    font-size: 18px;
   }
 }
-@media (prefers-reduced-motion: reduce){
-#page2 .is-guide-companion-merged .result-character-figure,
-  #page2 .is-guide-companion-merged .result-character-backdrop { animation: none; }
+
+@media (pointer: coarse) {
+  .rep-ask-btn,
+  .rep-insight-link {
+    min-height: 44px;
+  }
+  .rep-chapter-row {
+    min-height: 62px;
+  }
 }
 
-/* 动作版头图：东方视图整幅插画压场，西方视图回定妆立绘＋星盘。 */
-#page2 .result-character-heroart {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 16%;
+@media (prefers-reduced-motion: reduce) {
+  .rep-cover-img,
+  .rep-coord-block,
+  .rep-chapter-row,
+  .rep-arrow,
+  .rep-chapter-go {
+    transition: none;
+  }
 }
-#page2 .has-heroart .result-character-backdrop { opacity: 0; }
-#page2 .has-heroart .result-character-figure { display: none; }
-html[data-system-mode="western"] #page2 .result-character-heroart { display: none; }
-html[data-system-mode="western"] #page2 .has-heroart .result-character-figure { display: block; }
-#page2 .is-guide-companion-merged .result-character-heroart { animation: hero-backdrop-drift 26s ease-in-out infinite alternate; }
-@media (prefers-reduced-motion: reduce){
-#page2 .is-guide-companion-merged .result-character-heroart { animation: none; }
+
+@media (forced-colors: active) {
+  .rep-cover,
+  .rep-coord-block,
+  .rep-score-grid,
+  .rep-chapter-row {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: CanvasText !important;
+  }
+  .rep-cover-media {
+    display: none;
+  }
 }

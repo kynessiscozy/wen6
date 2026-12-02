@@ -1,73 +1,268 @@
-import { probeConnection, getProvider, setProvider, providerNeedsKey } from '../ai/index.js';
-import { mountEvolveSettings } from '../evolve/ui.js';
-import { applyFontSize, getFontSizeKey } from '../font-size.js';
+/**
+ * AI Provider & Preference Settings UI.
+ * Supports:
+ * - Google Gemini (default, keyless via server-side /api/gemini/* proxy)
+ * - WorkBuddy Cloud (keyless built-in)
+ * - DeepSeek (optional user API key)
+ * - OpenRouter (optional user API key)
+ *
+ * NOTE: Gemini never renders an API key input field; its key is managed
+ * strictly on the server via process.env.GEMINI_API_KEY.
+ */
+
+import {
+  PROVIDERS,
+  PROVIDER_META,
+  getProvider,
+  setProvider,
+  providerNeedsKey,
+  probeConnection,
+  getConnState,
+  onConnChange,
+  modelLabel,
+} from '../ai/index.js';
+import { showToast } from './toast.js';
 import { focusSafely } from './focus.js';
+import { esc } from '../tools2/escape.js';
 
-const defaults = { natural: true, context: true, length: 'short' };
+const KEY_PREFIX = 'tj_ai_key_';
+const LEGACY_KEY = 'tj_ai_key';
+const PREFS_KEY = 'tj_ai_prefs_v1';
 
-const BUILTIN_KEY          = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_KEY) || '';
-const BUILTIN_DEEPSEEK_KEY = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_DEEPSEEK_KEY) || '';
-const LS_KEY      = 'tj_ai_settings';
-// Legacy shared keys are deliberately not migrated: their provider is unknown.
-const apiKeyStorage = () => 'tj_ai_apikey_' + getProvider();
+let modalReturnFocus = null;
+const mountedContainers = new Set();
 
-/* ============================================================
-   获取当前生效的 API Key
-   优先级：用户自定义 > 内置（跟随当前提供方）
-   ============================================================ */
-export function getApiKey() {
-  // 内置模型免密钥。返回非空标识只是为了让既有 UI 的「AI 是否可用」
-  // 判断通过，该值不会作为密钥发送给任何服务。
-  if (!providerNeedsKey()) return 'workbuddy-cloud';
+function storageKeyFor(provider) {
+  return `${KEY_PREFIX}${provider}`;
+}
+
+export function getApiKey(provider = getProvider()) {
+  if (!providerNeedsKey(provider)) return '';
   try {
-    const custom = localStorage.getItem(apiKeyStorage());
-    if (custom && custom.trim()) return custom.trim();
-  } catch (_) {}
-  return getProvider() === 'deepseek' ? BUILTIN_DEEPSEEK_KEY : BUILTIN_KEY;
+    const specific = localStorage.getItem(storageKeyFor(provider));
+    if (specific) return specific.trim();
+    if (provider === 'deepseek') {
+      return (localStorage.getItem(LEGACY_KEY) || '').trim();
+    }
+  } catch { /* ignore */ }
+  return '';
 }
 
-export function getAISettings() {
+function setApiKey(provider, key) {
+  const clean = String(key || '').trim();
   try {
-    return Object.assign({}, defaults, JSON.parse(localStorage.getItem(LS_KEY) || '{}'));
-  } catch (e) {
-    return { ...defaults };
+    if (clean) localStorage.setItem(storageKeyFor(provider), clean);
+    else localStorage.removeItem(storageKeyFor(provider));
+  } catch { /* ignore */ }
+}
+
+export function getAiPrefs() {
+  const defaults = { natural: true, length: 'standard' };
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return {
+      natural: typeof parsed?.natural === 'boolean' ? parsed.natural : true,
+      length: parsed?.length === 'short' ? 'short' : 'standard',
+    };
+  } catch {
+    return defaults;
   }
 }
 
-/* ============================================================
-   弹窗开关（聊天工具栏入口，可独立使用）
-   ============================================================ */
-export function toggleAISettings() {
-  const modal = document.getElementById('aiSettingsModal');
-  if (!modal) return;
-  if (modal.classList.contains('open')) {
-    closeAISettingsModal();
-  } else {
-    openAISettingsModal();
-  }
+function saveAiPrefs(next) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...getAiPrefs(), ...next }));
+  } catch { /* ignore */ }
 }
 
-let settingsReturnFocus = null;
-let sheetWasInert = false;
+function maskKey(key) {
+  if (!key) return '';
+  if (key.length <= 8) return '••••••••';
+  return `${key.slice(0, 4)}••••${key.slice(-4)}`;
+}
 
-export function openAISettingsModal() {
-  const modal = document.getElementById('aiSettingsModal');
-  if (!modal) return;
-  const panel = document.getElementById('aiSettingsPanel');
-  if (panel && !panel.children.length) {
-    _buildPanel(panel);
+function connLabel(conn) {
+  const state = typeof conn === 'string' ? conn : (conn?.state || 'unknown');
+  if (state === 'online' || state === 'ok') {
+    return { cls: 'builtin', tag: '已就绪', text: '服务端连接正常，可直接对话与解读' };
   }
-  settingsReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const sheet = document.getElementById('aiSheet');
-  sheetWasInert = !!sheet?.inert;
-  if (sheet) sheet.inert = true;
-  modal.inert = false;
-  modal.setAttribute('aria-hidden', 'false');
-  modal.classList.add('open');
-  const dock = document.querySelector('.ig-dock.tab-bar');
-  if (dock) dock.style.display = 'none';
-  document.querySelector('.ai-settings')?.setAttribute('aria-expanded', 'true');
-  focusSafely(modal.querySelector('.modal-close'));
+  if (state === 'checking') {
+    return { cls: 'custom', tag: '检测中', text: '正在检测服务连接…' };
+  }
+  if (state === 'offline' || state === 'fail') {
+    return { cls: 'none', tag: '未就绪', text: '暂未检测到可用密钥或网络不可达，点击「测试连接」重试' };
+  }
+  return { cls: 'builtin', tag: '免密钥', text: '点击「测试连接」验证实时状态' };
+}
+
+function renderPanel(container) {
+  if (!container) return;
+  const current = getProvider();
+  const meta = PROVIDER_META[current] || PROVIDER_META.gemini;
+  const needsKey = providerNeedsKey(current);
+  const savedKey = getApiKey(current);
+  const prefs = getAiPrefs();
+  const conn = getConnState(current);
+  const statusInfo = connLabel(conn);
+
+  const optionsHtml = PROVIDERS.map((id) => {
+    const m = PROVIDER_META[id];
+    const selected = id === current ? ' selected' : '';
+    const suffix = m.needsKey ? '（需自备 Key）' : '（免密钥）';
+    return `<option value="${esc(id)}"${selected}>${esc(m.name)}${suffix}</option>`;
+  }).join('');
+
+  const keyStatusHtml = needsKey
+    ? (savedKey
+      ? `<div class="ai-key-status">
+           <span class="ai-key-badge custom">已配置</span>
+           <span class="ai-key-masked">${esc(maskKey(savedKey))}</span>
+         </div>`
+      : `<div class="ai-key-status">
+           <span class="ai-key-badge none">未配置</span>
+           <span class="ai-key-hint">请输入 ${esc(meta.name)} API Key，或切换回 Google Gemini 免密钥使用</span>
+         </div>`)
+    : `<div class="ai-key-status">
+         <span class="ai-key-badge ${statusInfo.cls}">${esc(statusInfo.tag)}</span>
+         <span class="ai-key-hint">${esc(statusInfo.text)}</span>
+       </div>`;
+
+  const keyInputBlock = needsKey
+    ? `<div class="ai-key-input-row">
+         <input type="password" class="ai-key-input" data-ais-key-input placeholder="${esc(meta.placeholder || 'sk-...')}" value="${esc(savedKey)}" autocomplete="off" spellcheck="false">
+         <button type="button" class="ai-key-save" data-ais-save>保存</button>
+       </div>
+       <div class="ai-key-actions">
+         <button type="button" class="ai-key-action" data-ais-test>测试连接</button>
+         ${savedKey ? '<button type="button" class="ai-key-action danger" data-ais-clear>清除 Key</button>' : ''}
+       </div>
+       <p class="ai-key-note">密钥仅保存在本机浏览器 localStorage 中，请求时直接发送至所选第三方服务商。${meta.helpUrl ? ` <a href="${esc(meta.helpUrl)}" target="_blank" rel="noopener noreferrer">获取 ${esc(meta.name)} Key ↗</a>` : ''}</p>`
+    : `<div class="ai-key-actions">
+         <button type="button" class="ai-key-action" data-ais-test>测试连接</button>
+       </div>
+       <p class="ai-key-note">当前使用服务端代理的 <b>${esc(meta.name)}</b>（${esc(modelLabel(current))}），无需填写 API Key，开箱即用。</p>`;
+
+  container.innerHTML = `
+    <div class="ai-setting-section">
+      <div class="ai-setting-section-title">对话与工具 AI 引擎</div>
+      <select class="ai-provider-select" data-ais-provider aria-label="选择 AI 服务商">
+        ${optionsHtml}
+      </select>
+      <p class="ai-setting-hint">${esc(meta.desc || '')}</p>
+    </div>
+
+    <div class="ai-setting-section">
+      <div class="ai-setting-section-title">${needsKey ? 'API Key 配置' : '连接状态'}</div>
+      ${keyStatusHtml}
+      ${keyInputBlock}
+    </div>
+
+    <div class="ai-setting-section">
+      <div class="ai-setting-section-title">回答风格偏好</div>
+      <div class="ai-key-actions" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <button type="button" class="ai-key-action" data-ais-natural="${prefs.natural ? '1' : '0'}" style="${prefs.natural ? 'border-color:var(--ac4);background:var(--ac1);color:var(--ac-text);font-weight:600' : ''}">
+          ${prefs.natural ? '✓ 自然口语表达' : '自然口语表达（已关）'}
+        </button>
+        <button type="button" class="ai-key-action" data-ais-length="short" style="${prefs.length === 'short' ? 'border-color:var(--ac4);background:var(--ac1);color:var(--ac-text);font-weight:600' : ''}">
+          精简回答
+        </button>
+        <button type="button" class="ai-key-action" data-ais-length="standard" style="${prefs.length === 'standard' ? 'border-color:var(--ac4);background:var(--ac1);color:var(--ac-text);font-weight:600' : ''}">
+          标准详尽
+        </button>
+      </div>
+      <p class="ai-key-note">偏好仅作用于「问问」对话与工具深度解读；报告中的本地八字与星盘计算不依赖 AI。</p>
+    </div>
+  `;
+}
+
+function rerenderAll() {
+  mountedContainers.forEach((el) => {
+    if (el.isConnected) renderPanel(el);
+    else mountedContainers.delete(el);
+  });
+}
+
+function bindPanelEvents(container) {
+  if (container.dataset.aisBound === '1') return;
+  container.dataset.aisBound = '1';
+
+  container.addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-ais-provider]');
+    if (!sel) return;
+    setProvider(sel.value);
+    rerenderAll();
+    const next = getProvider();
+    if (!providerNeedsKey(next)) {
+      probeConnection('').then(() => rerenderAll());
+    }
+  });
+
+  container.addEventListener('click', async (e) => {
+    const saveBtn = e.target.closest('[data-ais-save]');
+    if (saveBtn) {
+      const inp = container.querySelector('[data-ais-key-input]');
+      const provider = getProvider();
+      const val = inp?.value.trim() || '';
+      if (!val) {
+        showToast('请输入有效的 API Key', { type: 'error' });
+        return;
+      }
+      setApiKey(provider, val);
+      showToast('API Key 已保存到本机');
+      rerenderAll();
+      await probeConnection(val);
+      rerenderAll();
+      return;
+    }
+
+    const clearBtn = e.target.closest('[data-ais-clear]');
+    if (clearBtn) {
+      setApiKey(getProvider(), '');
+      showToast('已清除本机 API Key');
+      rerenderAll();
+      return;
+    }
+
+    const testBtn = e.target.closest('[data-ais-test]');
+    if (testBtn) {
+      const provider = getProvider();
+      const key = getApiKey(provider);
+      if (providerNeedsKey(provider) && !key) {
+        showToast('请先输入并保存 API Key', { type: 'error' });
+        return;
+      }
+      testBtn.disabled = true;
+      testBtn.textContent = '检测中…';
+      const res = await probeConnection(key);
+      rerenderAll();
+      if (res?.ok) showToast(res.msg || (res.label ? `已连接：${res.label}` : '连接测试成功'));
+      else showToast(res?.error || res?.msg || '连接测试失败', { type: 'error', duration: 4200 });
+      return;
+    }
+
+    const natBtn = e.target.closest('[data-ais-natural]');
+    if (natBtn) {
+      const cur = getAiPrefs();
+      saveAiPrefs({ natural: !cur.natural });
+      rerenderAll();
+      return;
+    }
+
+    const lenBtn = e.target.closest('[data-ais-length]');
+    if (lenBtn) {
+      saveAiPrefs({ length: lenBtn.dataset.aisLength });
+      rerenderAll();
+    }
+  });
+}
+
+export function buildAISettingsPanel(container) {
+  if (!container) return;
+  mountedContainers.add(container);
+  bindPanelEvents(container);
+  renderPanel(container);
 }
 
 export function closeAISettingsModal() {
@@ -75,298 +270,46 @@ export function closeAISettingsModal() {
   if (!modal) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
-  modal.inert = true;
-  const sheet = document.getElementById('aiSheet');
-  if (sheet) sheet.inert = sheet.classList.contains('open') ? sheetWasInert : true;
-  const dock = document.querySelector('.ig-dock.tab-bar');
-  if (dock) dock.style.display = '';
+  modal.setAttribute('inert', '');
   document.querySelector('.ai-settings')?.setAttribute('aria-expanded', 'false');
-  window.dispatchEvent(new CustomEvent('tj:ai-settings-changed'));
-  const target = settingsReturnFocus;
-  settingsReturnFocus = null;
-  if (target?.isConnected && target.getClientRects().length) focusSafely(target);
-  else if (sheet?.classList.contains('open')) focusSafely(sheet.querySelector('.ai-settings'));
-}
-
-if (typeof window !== 'undefined') {
-  window.closeAISettingsModal = closeAISettingsModal;
-  document.getElementById('aiSettingsModal')?.addEventListener?.('keydown', event => {
-    if (event.key !== 'Tab') return;
-    const controls = [...event.currentTarget.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]')]
-      .filter(el => el.getClientRects().length);
-    if (!controls.length) return;
-    const first = controls[0], last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  });
-}
-
-/* 提供方对应密钥说明 */
-function _providerInfo(p) {
-  if (p === 'workbuddy') {
-    return '由应用内置的模型能力提供回复，<b>无需填写 API Key</b>。提问与相关命盘上下文会发送给该模型服务用于生成回复，请避免输入敏感信息；离线或额度不足时，AI 问答会自动回退到本地知识库回答。';
+  if (modalReturnFocus?.isConnected) {
+    focusSafely(modalReturnFocus);
   }
-  if (p === 'deepseek') {
-    return '自行填写的 Key 保存在本机浏览器；使用 AI 或检测连接时会发送给所选服务商。对话与工具解读还会发送问题及相关上下文，请避免输入敏感信息。<br>获取地址：<a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com/api_keys</a>';
-  }
-  return '自行填写的 Key 保存在本机浏览器；使用 AI 或检测连接时会发送给所选服务商。对话与工具解读还会发送问题及相关上下文，请避免输入敏感信息。<br>获取地址：<a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>';
+  modalReturnFocus = null;
 }
 
-/* ============================================================
-   构建设置面板 DOM（导出供全局设置嵌入）
-   ============================================================ */
-export function buildAISettingsPanel(container) {
-  return _buildPanel(container);
-}
-
-/* ============================================================
-   构建设置面板 DOM
-   ============================================================ */
-function _buildPanel(container) {
-  const v = getAISettings();
-  const savedKey = _getSavedCustomKey();
-  const maskedKey = savedKey ? _maskKey(savedKey) : '';
-  const hasCustom = !!savedKey;
-  const p = getProvider();
-  const cloudMode = p === 'workbuddy';
-
-  container.innerHTML = `
-    <div class="ai-setting-section">
-      <div class="ai-setting-section-title">服务提供商</div>
-      <select id="aiProviderSelect" class="ai-provider-select" aria-label="服务提供商">
-        <option value="workbuddy"${cloudMode ? ' selected' : ''}>内置模型（免密钥・默认）</option>
-        <option value="deepseek"${p === 'deepseek' ? ' selected' : ''}>DeepSeek</option>
-        <option value="openrouter"${p === 'openrouter' ? ' selected' : ''}>OpenRouter</option>
-      </select>
-      <div class="ai-setting-hint">内置模型免密钥即可使用；切换到其他服务商需填写对应 API Key。</div>
-    </div>
-
-    <div class="ai-setting-section" id="aiKeySection" style="display:${cloudMode ? 'none' : ''}">
-      <div class="ai-setting-section-title">API Key</div>
-      <div class="ai-key-status" id="aiKeyStatus">
-        ${hasCustom
-          ? '<span class="ai-key-badge custom">自定义</span><span class="ai-key-masked">' + maskedKey + '</span>'
-          : BUILTIN_KEY || BUILTIN_DEEPSEEK_KEY
-            ? '<span class="ai-key-badge builtin">内置</span><span class="ai-key-hint">使用内置 Key</span>'
-            : '<span class="ai-key-badge none">未配置</span><span class="ai-key-hint">请输入 Key 才能使用 AI</span>'
-        }
-      </div>
-      <div class="ai-key-input-row" id="aiKeyInputRow" style="display:none">
-        <input type="password" id="aiKeyInput" class="ai-key-input" aria-label="API Key"
-               placeholder="sk-..." autocomplete="off" spellcheck="false" />
-        <button type="button" id="aiKeySave" class="ai-key-save">保存</button>
-      </div>
-      <div class="ai-key-actions">
-        <button type="button" id="aiKeyEditBtn" class="ai-key-action">${hasCustom ? '更换 Key' : '自定义 Key'}</button>
-        ${hasCustom ? '<button type="button" id="aiKeyResetBtn" class="ai-key-action danger">恢复内置</button>' : ''}
-      </div>
-      <div class="ai-key-note" id="aiKeyNote">${_providerInfo(p)}</div>
-    </div>
-
-    <div class="ai-setting-section" id="aiCloudSection" style="display:${cloudMode ? '' : 'none'}">
-      <div class="ai-setting-section-title">内置模型状态</div>
-      <div class="ai-setting-hint" id="aiCloudStatus">已开启 · 免密钥，正在检测模型…</div>
-      <div class="ai-key-note" id="aiCloudNote">${_providerInfo('workbuddy')}</div>
-    </div>
-
-    <div class="ai-setting-section">
-      <div class="ai-setting-section-title">对话偏好</div>
-      <label class="ai-setting-row"><span>自然对话</span><input id="aiSettingNatural" type="checkbox" ${v.natural ? 'checked' : ''}></label>
-      <label class="ai-setting-row"><span>携带近期对话</span><input id="aiSettingContext" type="checkbox" ${v.context ? 'checked' : ''}></label>
-      <div class="ai-setting-hint">关闭近期对话后，仍会发送当前问题及相关命盘或工具依据。</div>
-      <label class="ai-setting-row"><span>回复长度</span><select id="aiSettingLength"><option value="short">简洁</option><option value="standard">标准</option></select></label>
-    </div>
-
-    <div class="ai-setting-section">
-      <div class="ai-setting-section-title">文字大小</div>
-      <div class="ai-font-size-opts">
-        <button type="button" class="ai-fs-opt" data-key="small">
-          <span class="ai-fs-a">A</span>
-          <span class="ai-fs-l">小</span>
-        </button>
-        <button type="button" class="ai-fs-opt" data-key="standard">
-          <span class="ai-fs-a">A</span>
-          <span class="ai-fs-l">标准</span>
-        </button>
-        <button type="button" class="ai-fs-opt" data-key="large">
-          <span class="ai-fs-a">A</span>
-          <span class="ai-fs-l">大</span>
-        </button>
-        <button type="button" class="ai-fs-opt" data-key="xlarge">
-          <span class="ai-fs-a">A</span>
-          <span class="ai-fs-l">特大</span>
-        </button>
-      </div>
-      <div class="ai-setting-hint">仅调整聊天文字显示大小，不影响推演结果</div>
-    </div>
-
-    <div class="ai-settings-note">设置只影响后续 AI 回复，不会修改已有对话。</div>
-  `;
-
-  container.querySelector('#aiSettingLength').value = v.length;
-
-  // —— 对话偏好监听 ——
-  container.querySelectorAll('#aiSettingNatural,#aiSettingContext,#aiSettingLength').forEach(x =>
-    x.addEventListener('change', () => {
-      const n = {
-        natural: container.querySelector('#aiSettingNatural').checked,
-        context: container.querySelector('#aiSettingContext').checked,
-        length:  container.querySelector('#aiSettingLength').value
-      };
-      try { localStorage.setItem(LS_KEY, JSON.stringify(n)); } catch (e) {}
-    })
-  );
-
-  // —— 文字大小设置 ——
-  const currentFsKey = getFontSizeKey();
-  container.querySelectorAll('.ai-fs-opt').forEach(btn => {
-    if (btn.dataset.key === currentFsKey) btn.classList.add('active');
-    btn.addEventListener('click', () => {
-      container.querySelectorAll('.ai-fs-opt').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      applyFontSize(btn.dataset.key);
-    });
-  });
-
-  // —— 服务商切换 ——
-  const provSel = container.querySelector('#aiProviderSelect');
-  provSel.addEventListener('change', async () => {
-    const np = provSel.value;
-    setProvider(np);
-    const isCloud = np === 'workbuddy';
-    container.querySelector('#aiKeySection').style.display = isCloud ? 'none' : '';
-    container.querySelector('#aiCloudSection').style.display = isCloud ? '' : 'none';
-    container.querySelector('#aiKeyNote').innerHTML = _providerInfo(np);
-    _refreshKeyStatus(container);
-    container.querySelector('#aiKeyInput').value = '';
-    container.querySelector('#aiKeyInputRow').style.display = 'none';
-    const cloudStatus = container.querySelector('#aiCloudStatus');
-    if (isCloud) {
-      cloudStatus.textContent = '正在检测模型…';
-      const s = await probeConnection();
-      if (cloudStatus.isConnected) {
-        cloudStatus.textContent = s === 'online'
-          ? '已连接 · 无需 API Key，可直接提问'
-          : '暂时不可用，请稍后重试或切换服务商';
-      }
-    } else {
-      probeConnection(getApiKey());
-    }
-  });
-
-  // —— API Key 交互 ——
-  const editBtn  = container.querySelector('#aiKeyEditBtn');
-  const resetBtn = container.querySelector('#aiKeyResetBtn');
-  const inputRow = container.querySelector('#aiKeyInputRow');
-  const input    = container.querySelector('#aiKeyInput');
-  const saveBtn  = container.querySelector('#aiKeySave');
-
-  editBtn.addEventListener('click', () => {
-    inputRow.style.display = inputRow.style.display === 'none' ? 'flex' : 'none';
-    if (inputRow.style.display !== 'none') {
-      input.value = '';
-      input.type = 'password';
-      setTimeout(() => input.focus(), 80);
-    }
-  });
-
-  saveBtn.addEventListener('click', () => {
-    const val = input.value.trim();
-    if (!val) return;
-    try { localStorage.setItem(apiKeyStorage(), val); } catch (_) {}
-    inputRow.style.display = 'none';
-    _refreshKeyStatus(container);
-    probeConnection(val);
-  });
-
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); saveBtn.click(); }
-  });
-
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      try { localStorage.removeItem(apiKeyStorage()); } catch (_) {}
-      inputRow.style.display = 'none';
-      _refreshKeyStatus(container);
-      probeConnection(getApiKey());
-    });
-  }
-
-  // 默认内置模型：进入设置时做一次真实连通性检测，失败给出明确提示
-  if (cloudMode) {
-    probeConnection().then(s => {
-      const el = container.querySelector('#aiCloudStatus');
-      if (!el || !el.isConnected) return;
-      el.textContent = s === 'online'
-        ? '已连接 · 无需 API Key，可直接提问'
-        : '暂时不可用，请稍后重试或切换服务商';
-    });
-  }
-
-  mountEvolveSettings(container);
-  return container;
-}
-
-/* ============================================================
-   辅助函数
-   ============================================================ */
-function _getSavedCustomKey() {
-  try { return localStorage.getItem(apiKeyStorage()) || ''; } catch (_) { return ''; }
-}
-
-function _maskKey(key) {
-  if (!key || key.length < 12) return '••••••••';
-  return key.slice(0, 8) + '••••' + key.slice(-4);
-}
-
-function _refreshKeyStatus(container) {
-  const statusEl = container.querySelector('#aiKeyStatus');
-  if (!providerNeedsKey()) {
-    if (statusEl) statusEl.innerHTML = '<span class="ai-key-badge builtin">内置</span><span class="ai-key-hint">无需 API Key</span>';
+export function toggleAISettings(force) {
+  const modal = document.getElementById('aiSettingsModal');
+  const panel = document.getElementById('aiSettingsPanel');
+  if (!modal) return;
+  const shouldOpen = typeof force === 'boolean' ? force : !modal.classList.contains('open');
+  if (!shouldOpen) {
+    closeAISettingsModal();
     return;
   }
-  const editBtn  = container.querySelector('#aiKeyEditBtn');
-  const actionsEl = container.querySelector('.ai-key-actions');
-  const savedKey = _getSavedCustomKey();
-  const hasCustom = !!savedKey;
-
-  if (hasCustom) {
-    statusEl.innerHTML = '<span class="ai-key-badge custom">自定义</span><span class="ai-key-masked">' + _maskKey(savedKey).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</span>';
-    editBtn.textContent = '更换 Key';
-    if (!actionsEl.querySelector('#aiKeyResetBtn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'aiKeyResetBtn';
-      btn.className = 'ai-key-action danger';
-      btn.textContent = '恢复内置';
-      btn.addEventListener('click', () => {
-        try { localStorage.removeItem(apiKeyStorage()); } catch (_) {}
-        container.querySelector('#aiKeyInputRow').style.display = 'none';
-        _refreshKeyStatus(container);
-        probeConnection(getApiKey());
-      });
-      actionsEl.appendChild(btn);
-    }
-  } else {
-    statusEl.innerHTML = (BUILTIN_KEY || BUILTIN_DEEPSEEK_KEY)
-      ? '<span class="ai-key-badge builtin">内置</span><span class="ai-key-hint">使用内置 Key</span>'
-      : '<span class="ai-key-badge none">未配置</span><span class="ai-key-hint">请输入 Key 才能使用 AI</span>';
-    if (!getApiKey()) {
-      try { if (localStorage.getItem('tj_ai_apikey')) statusEl.innerHTML += '<span class="ai-key-hint">旧版共用 Key 未自动迁移，请在对应服务商下重新填写。</span>'; } catch (_) {}
-    }
-    editBtn.textContent = '自定义 Key';
-    const oldReset = actionsEl.querySelector('#aiKeyResetBtn');
-    if (oldReset) oldReset.remove();
+  modalReturnFocus = document.activeElement;
+  if (panel) buildAISettingsPanel(panel);
+  modal.removeAttribute('inert');
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('open');
+  document.querySelector('.ai-settings')?.setAttribute('aria-expanded', 'true');
+  focusSafely(modal.querySelector('.modal-close'));
+  if (!providerNeedsKey(getProvider())) {
+    probeConnection('').then(() => rerenderAll());
   }
 }
 
-/* ============================================================
-   初始化
-   ============================================================ */
 export function initAISettings() {
-  window.getAISettings = getAISettings;
-  window.getApiKey = getApiKey;
-  window.toggleAISettings = toggleAISettings;
-  window.openAISettingsModal = openAISettingsModal;
-  window.closeAISettingsModal = closeAISettingsModal;
+  if (typeof window !== 'undefined') {
+    window.closeAISettingsModal = closeAISettingsModal;
+    window.toggleAISettings = toggleAISettings;
+  }
+  onConnChange(() => rerenderAll());
+
+  // Soft background health check for keyless Gemini proxy
+  if (!providerNeedsKey(getProvider())) {
+    setTimeout(() => {
+      probeConnection('').catch(() => {});
+    }, 600);
+  }
 }

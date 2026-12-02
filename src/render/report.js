@@ -536,52 +536,27 @@ export function renderAll(b,wx,ss,dy,ln,zw,qm,mh,si,gen,q,city,by,shensha,liuyue
    这样 THREE 的建/停逻辑与既有 DOM 状态不受影响。
    ============================================================ */
 function renderAstroSection(ctx){
-  const sections=[
-    ['astro','本命','太阳 / 月亮 / 上升','astro-core,astro-elements,astro-planets,astro-portrait'],
-    ['horo','运程','今日 / 本周 / 全年','horoscope-today,horoscope-all,horoscope-macro'],
-    ['num','灵数','生命灵数与流年','num-core,num-grid,num-year']
-  ];
   let H=`<div class="sec" id="s-astro">`;
-  H+=`<div class="astro-intro"><div class="astro-intro-kicker">西方星相</div>`;
-  H+=`<h2 class="astro-intro-title">同一份出生信息，换一副星图来看</h2>`;
-  H+=`<p class="astro-intro-copy">本命看天赋结构，运程看当下节奏，灵数看重复出现的数字线索。三段共用一次排盘，不重复计算。</p></div>`;
-  H+=`<div class="astro-tabs" role="tablist" aria-label="星相内容分区">`;
-  H+=sections.map(([key,label,sub],i)=>`<button class="astro-tab${i===0?' active':''}" type="button" role="tab" data-astro="${key}" aria-selected="${i===0?'true':'false'}" onclick="TJActivateAstroTab('${key}')"><b>${label}</b><small>${sub}</small></button>`).join('');
-  H+=`</div><div class="astro-panes">`;
+  H+=`<div class="astro-panes">`;
   H+=`<div class="astro-pane active" data-astro="astro">${renderWesternAstrologySection(ctx)}</div>`;
   H+=`<div class="astro-pane" data-astro="horo">${renderWesternHoroscopeSection(ctx)}</div>`;
   H+=`<div class="astro-pane" data-astro="num">${renderWesternNumerologySection(ctx)}</div>`;
-  H+=`</div><p class="astro-note">星盘按出生地时区及历史夏令时计算；夏令时切换时的重复或不存在的时间可能产生偏差。星相是观察角度，不替代现实判断。</p>`;
+  H+=`</div><p class="astro-note">星盘按出生地时区及历史夏令时校准；星相是观察角度，不替代现实判断。</p>`;
   H+=`</div>`;
   return H;
 }
 
 /* ============================================================
-   报告分区：漏斗交接的落点。
-   ------------------------------------------------------------
-   合并卡（同行场景 + 真实速读 + 引路人四步路线）由
-   character-report.js 挂到 #reportLead；这里补上报告自带的
-   目录与出口（分享 / 打印 / 完整报告），让「报告」是一页，
-   而不是一张孤零零的卡。
+   报告分区底部出口：安静、克制的一行带走工具栏
    ============================================================ */
 function renderReportLibrary(ctx){
-  const year = ctx?.cLn ? `${ctx.cLn.g}${ctx.cLn.z}` : '';
-  /* 这里不再是第二套导航。合并卡里的路线四步已经负责「先看哪里」，
-     本区块只做三件卡里做不到的事：导出 / 打印 / 复制，
-     外加两页的直达入口。 */
-  const jumps = [
-    ['命理', '命盘、运势、关系三张读数', 's-ming'],
-    ['星相', '本命、运程、灵数三段', 's-astro'],
-  ];
-  let H=`<section class="report-exits" aria-label="报告出口">`;
-  H+=`<div class="report-exits-head"><b>把这份报告带走</b><span>${year ? `含 ${year} 流年` : '含东西两套读数'}</span></div>`;
+  const year = ctx?.cLn ? `${ctx.cLn.g}${ctx.cLn.z}年` : '';
+  let H=`<section class="report-exits" aria-label="保存与带走报告">`;
+  H+=`<div class="report-exits-head"><b>保存这份命盘档案</b><span>${year ? `含 ${year} 流年与东西合参` : '含东方命理与西方星相'}</span></div>`;
   H+=`<div class="report-exits-actions">`;
-  H+=`<button class="report-exits-btn" type="button" onclick="openPosterShare('report')">生成分享海报</button>`;
-  H+=`<button class="report-exits-btn" type="button" onclick="window.print()">打印 / 存 PDF</button>`;
+  H+=`<button class="report-exits-btn is-primary" type="button" onclick="openPosterShare('report')">生成分享海报</button>`;
+  H+=`<button class="report-exits-btn" type="button" onclick="window.print()">打印 / PDF</button>`;
   H+=`<button class="report-exits-btn" type="button" onclick="copyReport()">复制文字</button>`;
-  H+=`</div>`;
-  H+=`<div class="report-exits-jumps">`;
-  H+=jumps.map(([name,desc,sec])=>`<button class="report-exits-jump" type="button" onclick="TJJumpReport('${sec}')"><b>${name}</b><span>${desc}</span><i aria-hidden="true">›</i></button>`).join('');
   H+=`</div></section>`;
   return H;
 }
@@ -675,7 +650,15 @@ export function organizeMasterReportLayout(ctx){
   if(!ming||!yun)return;
   // Preserve the real readings and their fold controls without repeating section titles.
   const overviewCard=ming.querySelector('.qr-card'),aiSum=ming.querySelector('.ai-sum');
-  [[ming,'命盘速读'],[yun,'运势解读'],[rel,'关系解读']].forEach(([section,label])=>{
+  const astroSec=document.getElementById('s-astro');
+  [
+    [ming,'命盘速读'],
+    [yun,'运势解读'],
+    [rel,'关系解读'],
+    [astroSec?.querySelector('.astro-pane[data-astro="astro"]'),'本命速读'],
+    [astroSec?.querySelector('.astro-pane[data-astro="horo"]'),'运程速读'],
+    [astroSec?.querySelector('.astro-pane[data-astro="num"]'),'灵数速读']
+  ].forEach(([section,label])=>{
     const head=section?.querySelector('.qr-card .qr-head');if(!head)return;
     const expanded=head.getAttribute('aria-expanded')!=='false';
     const title=head.querySelector('.qr-title');if(title)title.textContent=expanded?'收起':'展开';
@@ -808,11 +791,11 @@ export function organizeMasterReportLayout(ctx){
   groupSectionCards(ming,'ming',[['structure','命盘结构'],['persona','人格画像'],['three-styles','三式参合'],['reasoning','判读依据']],ming,'TJActivateMingTab');
   groupSectionCards(rel,'rel',[['intimacy','亲密关系'],['friends','朋友'],['family','亲人'],['relAi','八字合盘']],rel,'TJActivateRelTab');
 
-  // —— 星相分区内部：本命 / 运程 / 灵数各自的卡片组 ——
+  // —— 星相分区内部：本命 / 运程 / 灵数各自的卡片组（与命盘/运势/关系完全同构） ——
   const astro=document.getElementById('s-astro');
   if(astro){
     const pane=key=>astro.querySelector(`.astro-pane[data-astro="${key}"]`);
-    groupSectionCards(astro,'wastro',[['astro-core','三核星体'],['astro-elements','四象能量'],['astro-planets','十大星曜'],['astro-portrait','性格画像']],pane('astro'),'TJActivateWastroTab');
+    groupSectionCards(astro,'wastro',[['astro-core','星图三核'],['astro-elements','四象能量'],['astro-planets','十大星曜'],['astro-portrait','性格画像']],pane('astro'),'TJActivateWastroTab');
     groupSectionCards(astro,'whoro',[['horoscope-today','今日运势'],['horoscope-all','黄道全览'],['horoscope-macro','宏观星象']],pane('horo'),'TJActivateWhoroTab');
     groupSectionCards(astro,'wnum',[['num-core','生命密码'],['num-grid','九宫图阵'],['num-year','流年灵数']],pane('num'),'TJActivateWnumTab');
   }
@@ -829,7 +812,8 @@ function groupSectionCards(sec,prefix,entries,container,activate){
   const bar=document.createElement('div');
   bar.className=prefix+'-tabs';
   bar.setAttribute('role','tablist');
-  bar.setAttribute('aria-label',prefix==='ming'?'命盘内容分区':'关系内容分区');
+  const ariaMap={ming:'命盘内容分区',rel:'关系内容分区',wastro:'本命星盘分区',whoro:'星座运程分区',wnum:'生命灵数分区'};
+  bar.setAttribute('aria-label',ariaMap[prefix]||'内容分区');
   const panes=document.createElement('div');
   panes.className=prefix+'-panes';
   const attr='data-'+prefix;
@@ -850,7 +834,7 @@ function groupSectionCards(sec,prefix,entries,container,activate){
     pane.appendChild(card);
     panes.appendChild(pane);
   });
-  const anchor=container.querySelector('.beginner-brief')||container.querySelector('.qr-card')||container.querySelector('.w3d-hero');
+  const anchor=container.querySelector('.beginner-brief')||container.querySelector('.qr-card')||container.querySelector('.w3d-stage-wrap')||container.querySelector('.w3d-hero');
   if(anchor){anchor.insertAdjacentElement('afterend',bar);bar.insertAdjacentElement('afterend',panes);}
   else{container.appendChild(bar);container.appendChild(panes);}
 }

@@ -27,26 +27,27 @@
     'font:500 13px/1.35 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;',
     '-webkit-font-smoothing:antialiased}',
     '.wb-pwa-btn{right:14px;bottom:calc(90px + env(safe-area-inset-bottom));display:none;',
-    'align-items:center;gap:7px;padding:10px 14px;border:1px solid rgba(127,127,127,.28);',
-    'border-radius:999px;background:rgba(255,255,255,.94);color:#1f2329;cursor:pointer;',
-    'box-shadow:0 8px 28px rgba(0,0,0,.16);backdrop-filter:blur(10px)}',
-    '.wb-pwa-btn svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}',
+    'align-items:center;gap:6px;padding:7px 12px;border:1px solid rgba(185,219,239,.24);',
+    'border-radius:999px;background:rgba(13,22,34,.82);color:#edf6fa;cursor:pointer;',
+    'font-size:12px;letter-spacing:.03em;',
+    'box-shadow:0 8px 24px rgba(0,0,0,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}',
+    'html[data-theme="light"] .wb-pwa-btn{background:rgba(255,255,255,.92);color:#1f2329;border-color:rgba(20,20,19,.14);box-shadow:0 6px 20px rgba(0,0,0,.10)}',
+    '.wb-pwa-btn svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}',
     '.wb-pwa-tip{left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:none;',
-    'align-items:center;gap:10px;padding:12px 12px 12px 14px;border:1px solid rgba(127,127,127,.28);',
-    'border-radius:14px;background:rgba(255,255,255,.96);color:#1f2329;',
-    'box-shadow:0 10px 34px rgba(0,0,0,.18);backdrop-filter:blur(10px)}',
+    'align-items:center;gap:10px;padding:12px 12px 12px 14px;border:1px solid rgba(185,219,239,.24);',
+    'border-radius:14px;background:rgba(13,22,34,.92);color:#edf6fa;',
+    'box-shadow:0 10px 34px rgba(0,0,0,.32);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}',
+    'html[data-theme="light"] .wb-pwa-tip{background:rgba(255,255,255,.96);color:#1f2329;border-color:rgba(20,20,19,.14)}',
     '.wb-pwa-tip .wb-pwa-txt{flex:1;min-width:0}',
     '.wb-pwa-tip .wb-pwa-txt b{display:block;font-size:13px;margin-bottom:2px}',
     '.wb-pwa-tip .wb-pwa-txt span{display:block;font-size:12px;opacity:.72;line-height:1.45}',
-    '.wb-pwa-close{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:rgba(127,127,127,.14);',
+    '.wb-pwa-close{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.12);',
     'color:inherit;font-size:17px;line-height:30px;text-align:center;cursor:pointer;padding:0}',
-    '@media (prefers-color-scheme:dark){',
-    '.wb-pwa-btn,.wb-pwa-tip{background:rgba(28,32,38,.94);color:#f2f4f7;border-color:rgba(255,255,255,.18)}',
-    '.wb-pwa-close{background:rgba(255,255,255,.14)}}',
+    'html[data-theme="light"] .wb-pwa-close{background:rgba(20,20,19,.08)}',
     '@media (min-width:640px){.wb-pwa-tip{left:auto;right:16px;max-width:360px}}',
-    /* 漏斗首屏专用：底部固定 90px 会压到「进入命盘厅」主按钮（刘海屏下安全区更大，压得更明显）。
-       只在 funnel.html（html[data-funnel-persona]）把按钮移到右上角人物切换控件下方。 */
-    'html[data-funnel-persona] .wb-pwa-btn{bottom:auto;top:calc(100px + env(safe-area-inset-top, 0px))}'
+    /* 漏斗首屏与结果页均避免遮挡底部主按钮与内容区 */
+    'html[data-funnel-persona] .wb-pwa-btn{bottom:auto;top:calc(100px + env(safe-area-inset-top, 0px))}',
+    'body.report-active .wb-pwa-btn{display:none!important}'
   ].join('');
 
   var ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>';

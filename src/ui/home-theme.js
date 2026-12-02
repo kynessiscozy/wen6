@@ -1,249 +1,248 @@
-import { syncBrowserThemeColor } from './theme-color.js';
-import { themeForPersona } from './entry-personas.js';
-import { JIANGJIANG } from '../character/wenwen.js';
-import {
-  MOON_FOX, YANRONG, JADE_EMPRESS, QINGLAN, XIYAO,
-  LUYE, SUYAN, RONGRONG, ZHIYA, TAROT_MASTER, XINGLUO,
-} from '../character/characters.data.js';
+/**
+ * Home theme & guide registry.
+ * Maps persona/theme keys to character definitions, backdrops, and poster styling.
+ */
 
-// One registry supplies the home scene and report styling for every
-// character. The funnel is the only entry: the guide chosen there decides
-// the character here; there is no in-app character or trait picker.
-// New characters need only add another entry; choices remain page-local.
+import {
+  MOON_FOX,
+  JADE_EMPRESS,
+  XIYAO,
+  EARTHFIRE_SOVEREIGN,
+  TAROT_MASTER,
+  XINGLUO,
+  QINGLAN,
+  LUYE,
+  SUYAN,
+  RONGRONG,
+  ZHIYA,
+} from '../character/characters.data.js';
+import { JIANGJIANG } from '../character/wenwen.js';
+import { GUIDE_ROUTES } from './guide-route.js';
+
+const STORAGE_THEME_KEY = 'tj_home_theme';
+const STORAGE_PERSONA_KEY = 'wen_funnel_persona';
+
+function makeTheme(id, character, backdrop, accent, role, reportLead, guideOverride) {
+  const route = GUIDE_ROUTES[guideOverride || id];
+  return Object.freeze({
+    id,
+    name: character.name,
+    role: role || route?.role || '命盘同行者',
+    accent,
+    reportLead: reportLead || route?.reportLead || '和自己，好好相遇。',
+    character,
+    guide: route || { id, name: character.name, title: role || '同行者', role: role || '同行者' },
+    backdrop: Object.freeze(backdrop),
+  });
+}
+
 export const HOME_THEMES = Object.freeze({
-  wenwen: Object.freeze({
-    accent: '#ecc1ae',
-    reportLead: '别急，我们慢慢看。',
-    character: JIANGJIANG,
-    backdrop: Object.freeze({ wide: './art/sacred-study-wide.webp', mobile: './art/sacred-study-mobile.webp' }),
-  }),
-  moonfox: Object.freeze({
-    accent: '#b9dbef',
-    guide: Object.freeze({ name: '月白', title: '神秘人', focus: '全能推演' }),
-    reportLead: '东西两面都看全，再下判断。',
-    character: MOON_FOX,
-    backdrop: Object.freeze({ wide: './art/moon-fox-study-wide.webp', mobile: './art/moon-fox-study-mobile.webp' }),
-  }),
-  muse: Object.freeze({
-    accent: '#e6cf9a',
-    guide: Object.freeze({ name: '絮羽', title: '卡罗大师', focus: '塔罗推演' }),
-    reportLead: '问题先放心里，让牌说话。',
-    character: TAROT_MASTER,
-    backdrop: Object.freeze({ wide: './art/muse-hall-wide.webp', mobile: './art/muse-hall-mobile.webp' }),
-  }),
-  diyan: Object.freeze({
-    accent: '#dfb36c',
-    guide: Object.freeze({ name: '焱绒', title: '财富', focus: '财富推演' }),
-    reportLead: '先看财路，再定进退。',
-    character: YANRONG,
-    backdrop: Object.freeze({ wide: './art/earthfire-hall-wide.webp', mobile: './art/earthfire-hall-mobile.webp' }),
-  }),
-  yuchen: Object.freeze({
-    accent: '#d3dda6',
-    guide: Object.freeze({ name: '玉宸', title: '事业', focus: '事业推演' }),
-    reportLead: '事业这一局，先看势。',
-    character: JADE_EMPRESS,
-    backdrop: Object.freeze({ wide: './art/yuchen-hall-wide.webp', mobile: './art/yuchen-hall-mobile.webp' }),
-  }),
-  qinglan: Object.freeze({
-    accent: '#a9d8d0',
-    reportLead: '不妨换个角度。',
-    character: QINGLAN,
-    backdrop: Object.freeze({ wide: './art/qinglan-room-wide.webp', mobile: './art/qinglan-room-mobile.webp' }),
-  }),
-  xingling: Object.freeze({
-    accent: '#ff9ac6',
-    guide: Object.freeze({ name: '夕瑶', title: '姻缘', focus: '姻缘推演' }),
-    reportLead: '姻缘这一线，先看心。',
-    character: XIYAO,
-    backdrop: Object.freeze({ wide: './art/xingling-room-wide.webp', mobile: './art/xingling-room-mobile.webp' }),
-  }),
-  xingluo: Object.freeze({
-    accent: '#a9bcf5',
-    guide: Object.freeze({ name: '星罗', title: '占星术', focus: '占星推演' }),
-    reportLead: '星盘之上，自有答案。',
-    character: XINGLUO,
-    backdrop: Object.freeze({ wide: './art/xingluo-observatory-wide.webp', mobile: './art/xingluo-observatory-mobile.webp' }),
-  }),
-  luye: Object.freeze({
-    accent: '#e8c595',
-    reportLead: '发现一个有趣的起点。',
-    character: LUYE,
-    backdrop: Object.freeze({ wide: './art/luye-room-wide.webp', mobile: './art/luye-room-mobile.webp' }),
-  }),
-  suyan: Object.freeze({
-    accent: '#e8b4c1',
-    reportLead: '先把重点抓出来。',
-    character: SUYAN,
-    backdrop: Object.freeze({ wide: './art/suyan-room-wide.webp', mobile: './art/suyan-room-mobile.webp' }),
-  }),
-  rongrong: Object.freeze({
-    accent: '#f0ad78',
-    reportLead: '把复杂的事拆小，也给自己一点暖意。',
-    character: RONGRONG,
-    backdrop: Object.freeze({ wide: './art/rongrong-room-wide.webp', mobile: './art/rongrong-room-mobile.webp' }),
-  }),
-  zhiya: Object.freeze({
-    accent: '#f0dc90',
-    reportLead: '带着好奇出发，答案会慢慢展开。',
-    character: ZHIYA,
-    backdrop: Object.freeze({ wide: './art/zhiya-room-wide.webp', mobile: './art/zhiya-room-mobile.webp' }),
-  }),
+  moonfox: makeTheme(
+    'moonfox',
+    MOON_FOX,
+    { mobile: './art/moon-fox-study-mobile.webp', wide: './art/moon-fox-study-wide.webp' },
+    '#81cfff',
+    '东方八字大师',
+    '先把底牌看清，再决定下一步往哪走。',
+    'moonfox'
+  ),
+  yuchen: makeTheme(
+    'yuchen',
+    JADE_EMPRESS,
+    { mobile: './art/yuchen-hall-mobile.webp', wide: './art/yuchen-hall-wide.webp' },
+    '#68d3a8',
+    '事业推演专家',
+    '位次与时机看准了，事半功倍。',
+    'yuchen'
+  ),
+  xingling: makeTheme(
+    'xingling',
+    XIYAO,
+    { mobile: './art/xingling-room-mobile.webp', wide: './art/xingling-room-wide.webp' },
+    '#f5a9c0',
+    '情缘红娘',
+    '看懂彼此的相处节拍，关系才不费力。',
+    'xingling'
+  ),
+  diyan: makeTheme(
+    'diyan',
+    EARTHFIRE_SOVEREIGN,
+    { mobile: './art/earthfire-hall-mobile.webp', wide: './art/earthfire-hall-wide.webp' },
+    '#f0b86e',
+    '财富与流年掌柜',
+    '先算清楚账和节奏，再决定什么时候出手。',
+    'diyan'
+  ),
+  muse: makeTheme(
+    'muse',
+    TAROT_MASTER,
+    { mobile: './art/muse-hall-mobile.webp', wide: './art/muse-hall-wide.webp' },
+    '#c9a6f5',
+    '西方卡罗牌大师',
+    '心里已经有答案的时候，牌面会帮你照亮它。',
+    'muse'
+  ),
+  xingluo: makeTheme(
+    'xingluo',
+    XINGLUO,
+    { mobile: './art/xingluo-observatory-mobile.webp', wide: './art/xingluo-observatory-wide.webp' },
+    '#91b4ff',
+    '西方占星师',
+    '星盘不是剧本，而是你出厂时的星图坐标。',
+    'xingluo'
+  ),
+  wenwen: makeTheme(
+    'wenwen',
+    JIANGJIANG,
+    { mobile: './art/sacred-study-mobile.webp', wide: './art/sacred-study-wide.webp' },
+    '#e89670',
+    '星盘引路人',
+    '今天想先从哪一段开始看？',
+    'moonfox'
+  ),
+  qinglan: makeTheme(
+    'qinglan',
+    QINGLAN,
+    { mobile: './art/qinglan-room-mobile.webp', wide: './art/qinglan-room-wide.webp' },
+    '#79d2be',
+    '青岚',
+    '借风而行，看清眼前的选择。',
+    'yuchen'
+  ),
+  luye: makeTheme(
+    'luye',
+    LUYE,
+    { mobile: './art/luye-room-mobile.webp', wide: './art/luye-room-wide.webp' },
+    '#d9b583',
+    '陆野',
+    '听见节奏，再迈出下一步。',
+    'xingluo'
+  ),
+  suyan: makeTheme(
+    'suyan',
+    SUYAN,
+    { mobile: './art/suyan-room-mobile.webp', wide: './art/suyan-room-wide.webp' },
+    '#e4b7c2',
+    '苏言',
+    '换个镜头看自己，轮廓会更清楚。',
+    'muse'
+  ),
+  rongrong: makeTheme(
+    'rongrong',
+    RONGRONG,
+    { mobile: './art/rongrong-room-mobile.webp', wide: './art/rongrong-room-wide.webp' },
+    '#f2a47d',
+    '绒绒',
+    '慢慢来，把心事放轻一点。',
+    'xingling'
+  ),
+  zhiya: makeTheme(
+    'zhiya',
+    ZHIYA,
+    { mobile: './art/zhiya-room-mobile.webp', wide: './art/zhiya-room-wide.webp' },
+    '#e8c97d',
+    '纸鸢',
+    '顺势借风，比硬扛省力得多。',
+    'diyan'
+  ),
 });
 
-/** The public name of a theme: the guide's name, else the character's. */
-export function themeDisplayName(theme) {
-  return theme?.guide?.name || theme?.character?.name || '';
+const KEY_ALIASES = {
+  yuebai: 'moonfox',
+  xiyao: 'xingling',
+  yanrong: 'diyan',
+  xuyu: 'muse',
+};
+
+export function normalizeHomeThemeKey(raw) {
+  const key = String(raw || '').trim().toLowerCase();
+  if (HOME_THEMES[key]) return key;
+  if (KEY_ALIASES[key]) return KEY_ALIASES[key];
+  return 'moonfox';
 }
 
-// Derive readable UI shades from the registry's single character color. The
-// illustrated swatch stays unchanged; a darker solid is used behind white text.
-function applyAccent(color) {
-  const match = /^#([0-9a-f]{6})$/i.exec(color || '');
-  if (!match) return;
-  const rgb = [0, 2, 4].map(i => parseInt(match[1].slice(i, i + 2), 16));
-  const [r, g, b] = rgb.map(value => value / 255);
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  const delta = max - min, lightness = (max + min) / 2;
-  let hue = 0;
-  if (delta) {
-    if (max === r) hue = ((g - b) / delta) % 6;
-    else if (max === g) hue = (b - r) / delta + 2;
-    else hue = (r - g) / delta + 4;
-    hue = (hue * 60 + 360) % 360;
-  }
-  const saturation = delta ? delta / (1 - Math.abs(2 * lightness - 1)) : 0;
-  const h = Math.round(hue);
-  const s = Math.max(45, Math.min(75, Math.round(saturation * 100)));
-  // Bright yellow and green swatches can be too luminous even at 34% HSL.
-  // Preserve their hue and saturation, but darken the solid until white text
-  // meets WCAG AA. Keep the chart's RGB exactly in step with that solid.
-  const channelsAt = l => [0, 8, 4].map(n => {
-    const a = s / 100 * Math.min(l, 1 - l);
-    const k = (n + h / 30) % 12;
-    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
-  });
-  const whiteContrast = channels => {
-    const luminance = channels.map(value => {
-      const v = value / 255;
-      return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-    }).reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
-    return 1.05 / (luminance + .05);
-  };
-  let accentLightness = 34;
-  while (accentLightness > 20 && whiteContrast(channelsAt(accentLightness / 100)) < 4.6) accentLightness -= .5;
-  const root = document.documentElement;
-  root.style.setProperty('--trait-color', color);
-  root.style.setProperty('--trait-h', String(h));
-  root.style.setProperty('--trait-s', `${s}%`);
-  root.style.setProperty('--trait-accent-l', `${accentLightness}%`);
-  root.style.setProperty('--trait-graph-light', channelsAt(accentLightness / 100).join(','));
-  root.style.setProperty('--trait-graph-dark', rgb.join(','));
-  syncBrowserThemeColor();
+function readInitialThemeKey() {
+  try {
+    const fromFunnel = localStorage.getItem(STORAGE_PERSONA_KEY);
+    if (fromFunnel) return normalizeHomeThemeKey(fromFunnel);
+    const saved = localStorage.getItem(STORAGE_THEME_KEY);
+    if (saved) return normalizeHomeThemeKey(saved);
+  } catch { /* ignore */ }
+  return 'moonfox';
 }
 
-/** Apply the funnel-chosen guide's theme to the home page. */
-export function initHomeTheme({ setHomeCharacter = () => {} } = {}) {
-  const home = document.getElementById('page1');
-  if (!home) return null;
+function updateBackdrop(theme) {
+  const picture = document.querySelector('#page1 [data-initial-picture]');
+  if (!picture || !theme?.backdrop) return;
+  const source = picture.querySelector('source');
+  const img = picture.querySelector('img');
+  if (source && theme.backdrop.mobile) source.srcset = theme.backdrop.mobile;
+  if (img && theme.backdrop.wide) img.src = theme.backdrop.wide;
+}
 
-  const source = home.querySelector('.character-backdrop source');
-  const backdrop = home.querySelector('.character-backdrop img');
-  const portrait = home.querySelector('[data-character-asset="portrait"]');
-  const imageNotice = document.getElementById('homeLoadingStatus');
-  const imageError = '部分场景暂时无法加载，请检查网络后刷新重试。';
-  let selected = '';
+export function initHomeTheme({ setHomeCharacter } = {}) {
+  let currentKey = readInitialThemeKey();
 
-  function guardImage(image, expectedSource) {
-    if (!image) return () => {};
-    // Late load/error events from the previous character cannot reveal stale art.
-    const request = image.__homeSceneRequest = (image.__homeSceneRequest || 0) + 1;
-    image.__homeSceneCleanup?.();
-    image.classList.add('is-scene-image-loading');
-    const cleanup = () => {
-      image.removeEventListener('load', reveal);
-      image.removeEventListener('error', fail);
-      if (image.__homeSceneCleanup === cleanup) delete image.__homeSceneCleanup;
-    };
-    image.__homeSceneCleanup = cleanup;
-    const reveal = () => {
-      if (image.__homeSceneRequest !== request) { cleanup(); return; }
-      const expected = new URL(expectedSource(), document.baseURI).href;
-      if (image.complete && image.naturalWidth > 0 && image.currentSrc === expected) {
-        image.classList.remove('is-scene-image-loading');
-        cleanup();
+  function apply(rawKey, { persist = true, silent = false } = {}) {
+    const key = normalizeHomeThemeKey(rawKey);
+    const theme = HOME_THEMES[key] || HOME_THEMES.moonfox;
+    currentKey = theme.id;
+
+    if (document.documentElement) {
+      document.documentElement.dataset.homeTheme = theme.id;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      const darkBgMap = {
+        moonfox: '#090f17',
+        diyan: '#0e0a07',
+        yuchen: '#10140e',
+        xingling: '#1b0d18',
+        xingluo: '#0a0d20',
+        muse: '#160d1a',
+      };
+      if (meta) {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        meta.setAttribute('content', isLight ? '#faf8f4' : (darkBgMap[theme.id] || '#090f17'));
       }
-    };
-    const fail = () => {
-      if (image.__homeSceneRequest !== request) { cleanup(); return; }
-      // A queued error from the replaced source must not unmask the new one
-      // while it is still pending (or has already succeeded).
-      if (!image.complete || image.naturalWidth > 0) return;
-      image.classList.remove('is-scene-image-loading');
-      cleanup();
-      if (imageNotice) imageNotice.textContent = imageError;
-    };
-    image.addEventListener('load', reveal);
-    image.addEventListener('error', fail);
-    return reveal;
-  }
-
-  function apply(id) {
-    const previous = selected;
-    const theme = HOME_THEMES[id];
-    if (imageNotice?.textContent === imageError) imageNotice.textContent = '';
-    const checkPortrait = guardImage(portrait, () => theme.character.assets.portrait.src);
-    const checkBackdrop = guardImage(backdrop, () => window.matchMedia('(max-aspect-ratio: 4/5)').matches ? theme.backdrop.mobile : theme.backdrop.wide);
-    selected = id;
-    document.documentElement.dataset.homeTheme = id;
-    const summary = document.getElementById('homeTraitSummary');
-    if (summary) {
-      document.getElementById('homeTraitLabel').textContent = themeDisplayName(theme);
-      document.getElementById('homeTraitDescription').textContent =
-        theme.guide ? `${theme.guide.title} · ${theme.guide.focus}` : theme.reportLead;
-      summary.hidden = false;
     }
-    applyAccent(theme.accent);
-    if (source) source.srcset = theme.backdrop.mobile;
-    if (backdrop) backdrop.src = theme.backdrop.wide;
-    setHomeCharacter(theme.character);
-    checkPortrait();
-    checkBackdrop();
-    document.documentElement.dataset.homeReady = 'true';
-    if (previous && previous !== id) window.dispatchEvent(new CustomEvent('tj:theme-change', { detail: { id, previous } }));
+    updateBackdrop(theme);
+
+    const summary = document.getElementById('homeTraitSummary');
+    const label = document.getElementById('homeTraitLabel');
+    const desc = document.getElementById('homeTraitDescription');
+    if (label) label.textContent = theme.name;
+    if (desc) desc.textContent = theme.role;
+    if (summary) summary.hidden = false;
+
+    if (typeof setHomeCharacter === 'function') {
+      setHomeCharacter(theme.character);
+    }
+
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_THEME_KEY, theme.id);
+      } catch { /* ignore */ }
+    }
+
+    if (!silent) {
+      try {
+        window.dispatchEvent(new CustomEvent('tj:home-theme-change', {
+          detail: { key: theme.id, theme },
+        }));
+      } catch { /* ignore */ }
+    }
+    return theme;
   }
 
-  /* 漏斗为唯一入口：引路人在 funnel.html 选定，主应用直接沿用其主题，
-     不再有应用内换人界面。保留返回 false 的 open() 契约，旧版集成不会报错。 */
-  function openPicker() {
-    return false;
-  }
+  apply(currentKey, { persist: false, silent: true });
 
-  /* 漏斗问卷选定的引路人直接决定主应用角色；未知/缺失时回退月白。
-     映射表在 entry-personas.js，避免「夕瑶」等没有同名主题的人物静默回退。
-     普通访客（无问卷数据）也使用同一个默认角色。 */
-  let selectedPersona = '';
-  let loadingProfile = false;
-  let payload = null;
-  try { selectedPersona = localStorage.getItem('wen_funnel_persona') || ''; } catch (_) {}
-  try { loadingProfile = !!localStorage.getItem('wen_load_profile_v1'); } catch (_) {}
-  try { payload = JSON.parse(localStorage.getItem('wen_funnel_v1') || 'null'); } catch (_) {}
-  // A profile selected from the funnel uses the current guide rather than a
-  // previous questionnaire. A corrupt payload must not erase that choice.
-  const requestedTrait = loadingProfile && selectedPersona ? selectedPersona :
-    (payload?.trait || selectedPersona);
-  const requestedTheme = Object.prototype.hasOwnProperty.call(HOME_THEMES, requestedTrait)
-    ? requestedTrait : themeForPersona(requestedTrait);
-  const directTheme = Object.prototype.hasOwnProperty.call(HOME_THEMES, requestedTheme)
-    ? requestedTheme : 'moonfox';
+  const api = {
+    getKey: () => currentKey,
+    getTheme: () => HOME_THEMES[currentKey] || HOME_THEMES.moonfox,
+    setTheme: (key, opts) => apply(key, opts),
+  };
 
-  // The funnel already chose the guide. Apply identity synchronously so the
-  // first calculation cannot use another guide; guardImage keeps unready
-  // art hidden as it loads in the background.
-  try { apply(directTheme); }
-  catch (error) {
-    console.warn('[home] 角色素材初始化失败', error);
-    if (imageNotice) imageNotice.textContent = imageError;
+  if (typeof window !== 'undefined') {
+    window.__wenHomeTheme = api;
   }
-  return { getSelected: () => selected, open: openPicker };
+  return api;
 }

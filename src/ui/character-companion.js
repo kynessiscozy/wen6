@@ -1,131 +1,64 @@
-import { JIANGJIANG, applyCharacterAssets } from '../character/wenwen.js';
-import { CHAT_MASTER } from '../character/chat-master.js';
-import { mountCharacterPrompt } from '../character/companion.js';
+/**
+ * Home character companion controller.
+ * Wires the home portrait & primary CTA to open the birth form, applies
+ * character assets to #page1, and tracks report readiness.
+ */
 
-/** Connect a reusable character to exploration and the report's assistant. */
+import { applyCharacterAssets, JIANGJIANG } from '../character/wenwen.js';
+
 export function initCharacterCompanion({
-  character = JIANGJIANG,
+  deferHomeAssets = false,
   openForm = () => {},
   openAsk = () => {},
-  deferHomeAssets = false,
 } = {}) {
-  const scene = document.getElementById('characterScene');
-  const portrait = document.getElementById('characterPortraitButton');
+  let currentCharacter = JIANGJIANG;
+  let assetsLoaded = !deferHomeAssets;
 
-  function applyToScene(nextCharacter, root) {
-    applyCharacterAssets(root, nextCharacter);
-    const artwork = nextCharacter.assets?.portrait;
-    if (portrait && artwork) {
-      const width = Number(artwork.width), height = Number(artwork.height);
-      if (width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height)) {
-        const ratio = `${width} / ${height}`;
-        portrait.style.setProperty('--character-ratio', ratio);
-        scene?.style.setProperty('--character-ratio', ratio);
-        const heightPerWidth = height / width;
-        if (scene && Number.isFinite(heightPerWidth)) {
-          // Bound the mobile scene to the image's available width without letterboxing.
-          scene.style.setProperty('--character-mobile-vw', `${(heightPerWidth * 100).toFixed(4)}vw`);
-          scene.style.setProperty('--character-mobile-inset', `${(heightPerWidth * 40).toFixed(4)}px`);
-          scene.style.setProperty('--character-mobile-inset-compact', `${(heightPerWidth * 16).toFixed(4)}px`);
-        }
-      }
-      if (scene) {
-        // Camera composition belongs to the character, not to a particular view.
-        for (const [key, value, min, max] of [
-          ['cameraCloseScale', nextCharacter.camera?.closeScale, .8, 2.2],
-          ['cameraSafeX', nextCharacter.camera?.safeX, 0, 1],
-          ['cameraSafeInset', nextCharacter.camera?.safeInset, 0, .25],
-        ]) {
-          if (Number.isFinite(value) && value >= min && value <= max) scene.dataset[key] = String(value);
-          else delete scene.dataset[key];
-        }
-        if (nextCharacter.camera?.fullBody) scene.dataset.cameraFullBody = 'true';
-        else delete scene.dataset.cameraFullBody;
-        scene.dispatchEvent?.(new CustomEvent('character-assets-changed'));
-      }
-    }
-    const publicLabel = nextCharacter.name;
-    root.querySelectorAll('[data-character-name]').forEach(el => { el.textContent = publicLabel; });
-    portrait?.setAttribute('aria-label', `点击${publicLabel}，填写出生信息`);
+  const page1 = document.getElementById('page1');
+  const portraitBtn = document.getElementById('characterPortraitButton');
+  const mainCta = document.getElementById('homeCtaMain');
+
+  const syncAssets = () => {
+    if (!page1) return;
+    applyCharacterAssets(page1, currentCharacter);
+    assetsLoaded = true;
+  };
+
+  if (portraitBtn) {
+    portraitBtn.addEventListener('click', () => openForm());
+  }
+  if (mainCta) {
+    mainCta.addEventListener('click', () => openForm());
   }
 
-  // The report keeps its own identity. The home waits for an explicit trait
-  // choice, so do not fetch or apply the default portrait and scenery first.
-  const home = document.getElementById('page1');
-  if (deferHomeAssets && home) {
-    applyCharacterAssets({
-      querySelectorAll: selector => [...document.querySelectorAll(selector)].filter(element => !home.contains(element)),
-    }, character);
-  } else {
-    applyToScene(character, document);
-  }
-
-  // The portrait and the primary action lead to the same real exploration flow.
-  // Let the brief acknowledgement be visible before the form covers the scene.
-  // Reduced-motion users proceed immediately.
-  let feedbackTimer = 0;
-  portrait?.addEventListener('click', () => {
-    if (feedbackTimer) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { openForm(); return; }
-    scene?.classList.add('character-responding');
-    feedbackTimer = window.setTimeout(() => {
-      feedbackTimer = 0;
-      scene?.classList.remove('character-responding');
-      openForm();
-    }, 240);
-  });
-  document.getElementById('homeCtaMain')?.addEventListener('click', () => {
-    if (feedbackTimer) {
-      window.clearTimeout(feedbackTimer);
-      feedbackTimer = 0;
-      scene?.classList.remove('character-responding');
+  // If page1 becomes active (non-funnel mode), load assets lazily.
+  if (deferHomeAssets && document.documentElement?.dataset.entry !== 'funnel') {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(syncAssets, { timeout: 1200 });
+    } else {
+      setTimeout(syncAssets, 300);
     }
-    openForm();
-  });
+  } else if (!deferHomeAssets) {
+    syncAssets();
+  }
 
   return {
-    setHomeCharacter(nextCharacter) {
-      // Do not change the report/chat identity when only the home theme changes.
-      const home = document.getElementById('page1');
-      if (home && nextCharacter?.assets?.portrait) applyToScene(nextCharacter, home);
+    getCharacter: () => currentCharacter,
+    setHomeCharacter(character) {
+      if (!character) return;
+      currentCharacter = character;
+      if (assetsLoaded || document.documentElement?.dataset.entry !== 'funnel') {
+        syncAssets();
+      }
+      if (portraitBtn && character.name) {
+        portraitBtn.setAttribute('aria-label', `点击同行形象${character.name}，填写出生信息`);
+      }
     },
     onReportReady({ isDemo = false } = {}) {
-      // A sample chart must not be presented as the user's personal report.
-      if (isDemo) return;
-      const section = document.getElementById('s-ming');
-      if (!section) return;
-      // Keep the existing 问问 chat option distinct from the selected guide.
-      // Each system has its own location after the first piece of actual content.
-      const systems = [
-        { id: 'characterReportGuide', root: section.querySelector(':scope > .sys-eastern'), anchor: '.qr-card' },
-        { id: 'characterReportGuideWestern', root: section.querySelector(':scope > .sys-western'), anchor: '#w3d-astro' },
-      ];
-      systems.forEach(({ id, root, anchor }) => {
-        if (!root) return;
-        let slot = document.getElementById(id);
-        if (!slot) {
-          slot = document.createElement('aside');
-          slot.id = id;
-          slot.className = 'character-report-guide';
-          slot.setAttribute('aria-label', `${CHAT_MASTER.name}的提示`);
-          const content = root.querySelector(anchor);
-          if (content) content.insertAdjacentElement('afterend', slot);
-          else root.prepend(slot);
-        }
-        mountCharacterPrompt(slot, {
-          character: CHAT_MASTER,
-          showAvatar: false,
-          variant: 'report',
-          message: id === 'characterReportGuideWestern' ? '星盘好了，想一起聊聊吗？' : '命盘好了，想一起聊聊吗？',
-          actionLabel: `和${CHAT_MASTER.name}聊聊`,
-          onAction: openAsk,
-          dismissLabel: `收起${CHAT_MASTER.name}的提示`,
-          onDismiss: () => {
-            section.querySelectorAll('.character-report-guide').forEach(guide => guide.remove());
-            document.getElementById('aiFab')?.focus({ preventScroll: true });
-          },
-        });
-      });
+      if (document.body) {
+        document.body.dataset.reportDemo = isDemo ? 'true' : 'false';
+      }
     },
+    openAsk,
   };
 }

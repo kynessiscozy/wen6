@@ -1,10 +1,21 @@
-/* 工具界面和 AI 流式文本共用的 HTML 转义。 */
-export function esc(s) {
-  return String(s == null ? '' : s)
-    .replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+/**
+ * HTML escaping helpers shared across Tools 2.0 and AI insight cards.
+ */
+
+const ESC_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+export function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
 }
 
-// 保持 AI 文字原有行为：连续换行合并为一个 <br>。
-export function escWithBreaks(s) {
-  return esc(s).replace(/\n+/g, '<br>');
+export const escHtml = esc;
+
+export function escWithBreaks(value) {
+  return esc(value).replace(/\r\n|\r|\n/g, '<br>');
 }

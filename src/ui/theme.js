@@ -1,69 +1,104 @@
-/* Claude 风格主题：浅色 / 深色 / 跟随系统 */
+/**
+ * Theme preference management (light / dark / system) and Five-Elements
+ * YongShen accent theming on documentElement.
+ */
 
-import { syncBrowserThemeColor } from './theme-color.js';
+const STORAGE_KEY = 'tj_theme';
+const VALID_PREFS = new Set(['light', 'dark', 'system']);
 
-const KEY = 'tj_theme';           // 'light' | 'dark' | 'system'
-const mq = window.matchMedia('(prefers-color-scheme: dark)');
+let mediaQuery = null;
+let initialized = false;
 
-function resolve(pref) {
+function resolveMode(pref) {
   if (pref === 'light' || pref === 'dark') return pref;
-  return mq.matches ? 'dark' : 'light';
+  try {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+  } catch { /* ignore */ }
+  return 'light';
+}
+
+function syncDocumentTheme(pref) {
+  const resolved = resolveMode(pref);
+  const root = document.documentElement;
+  if (root) {
+    root.setAttribute('data-theme', resolved);
+    root.dataset.themePref = pref;
+    root.style.colorScheme = resolved;
+  }
+  try {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      const darkBgMap = {
+        moonfox: '#090f17',
+        diyan: '#0e0a07',
+        yuchen: '#10140e',
+        xingling: '#1b0d18',
+        xingluo: '#0a0d20',
+        muse: '#160d1a',
+      };
+      const guideKey = root?.dataset?.homeTheme || 'moonfox';
+      meta.setAttribute('content', resolved === 'dark' ? (darkBgMap[guideKey] || '#090f17') : '#faf8f4');
+    }
+  } catch { /* ignore */ }
+  try {
+    window.dispatchEvent(new CustomEvent('tj:theme-change', {
+      detail: { pref, mode: resolved },
+    }));
+  } catch { /* ignore */ }
+  return resolved;
 }
 
 export function getThemePref() {
-  try { return localStorage.getItem(KEY) || 'system'; } catch (e) { return 'system'; }
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved && VALID_PREFS.has(saved)) return saved;
+  } catch { /* ignore */ }
+  return 'dark';
 }
 
 export function applyThemePref(pref) {
-  const mode = resolve(pref);
-  document.documentElement.setAttribute('data-theme', mode);
-  document.documentElement.style.colorScheme = mode;
-  syncBrowserThemeColor();
-  try { localStorage.setItem(KEY, pref); } catch (e) {}
-  document.querySelectorAll('.theme-toggle').forEach(btn => {
-    btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色主题' : '切换到深色主题');
-    btn.setAttribute('title', mode === 'dark' ? '浅色主题' : '深色主题');
-  });
-  return mode;
+  const next = VALID_PREFS.has(pref) ? pref : 'system';
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+  } catch { /* ignore */ }
+  return syncDocumentTheme(next);
 }
 
-/** 在明暗之间切换（一旦手动切换即固定，不再跟随系统） */
-export function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || resolve(getThemePref());
-  return applyThemePref(current === 'dark' ? 'light' : 'dark');
-}
-
-const ICONS =
-  '<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z"/></svg>' +
-  '<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/></svg>';
-
-function makeToggle(cls) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'theme-toggle ' + cls;
-  b.innerHTML = ICONS;
-  b.addEventListener('click', toggleTheme);
-  return b;
+/**
+ * Apply YongShen (五行为喜用神) accent attribute to documentElement.
+ * @param {string} yongShen - e.g. '木' | '火' | '土' | '金' | '水' | ''
+ */
+export function applyTheme(yongShen) {
+  const root = document.documentElement;
+  if (!root) return;
+  const val = String(yongShen || '').trim();
+  if (val) {
+    root.setAttribute('data-yongshen', val);
+  } else {
+    root.removeAttribute('data-yongshen');
+  }
 }
 
 export function initTheme() {
-  applyThemePref(getThemePref());
+  const pref = getThemePref();
+  syncDocumentTheme(pref);
 
-  // 系统主题变化时，仅在「跟随系统」模式下响应
-  const onSystem = () => { if (getThemePref() === 'system') applyThemePref('system'); };
-  mq.addEventListener ? mq.addEventListener('change', onSystem) : mq.addListener(onSystem);
-
-  const mount = () => {
-    // 首页右侧主题按钮；没有人物页头时仍回退到独立入口。
-    if (!document.querySelector('.theme-toggle-home')) {
-      const toggle = makeToggle('theme-toggle-home');
-      const header = document.querySelector('.character-header-actions');
-      if (header) header.prepend(toggle);
-      else document.body.appendChild(toggle);
-    }
-    applyThemePref(getThemePref());
-  };
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
+  if (!initialized && typeof window !== 'undefined' && window.matchMedia) {
+    initialized = true;
+    try {
+      mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = () => {
+        if (getThemePref() === 'system') {
+          syncDocumentTheme('system');
+        }
+      };
+      if (typeof mediaQuery.addEventListener === 'function') {
+        mediaQuery.addEventListener('change', onChange);
+      } else if (typeof mediaQuery.addListener === 'function') {
+        mediaQuery.addListener(onChange);
+      }
+    } catch { /* ignore */ }
+  }
 }

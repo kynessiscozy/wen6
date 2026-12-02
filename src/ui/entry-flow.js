@@ -1,302 +1,395 @@
-/* 漏斗单一入口的交互状态机。
- *
- * 背景：加入 funnel.html 之后，index.html 尾部曾经挂了三段各自 setInterval
- * 轮询的内联脚本，分别负责「菜单意图 / 自动开表单 / 问卷交接」；main.js 里
- * goBack() 与 TJCloseForm() 又各自用 setTimeout 猜「当前是不是空屏」并强制
- * 跳回 funnel.html。结果：报告按返回会弹回表单、表单按 Esc 又被甩到漏斗页、
- * 交接脚本每 400ms 盲点一次「跳过动画 / 查看报告」、预告页盖住报告却不能退出。
- *
- * 现在所有跨层切换都只经过这里的一个 surface 状态：
- *
- *   boot ──app-ready──▶ intent | profile | handoff | idle
- *   form ──calc──▶ calculating ──ok──▶ report ──返回──▶ form ──关闭──▶ report
- *      └────────────────────────────失败──▶ form / idle
- *   idle = 兜底入口卡（永远不会是空白屏，也不会被偷偷重定向）
- *
- * 主应用通过 window.__wenFlow 的显式回调报告状态变化，不再由定时器反查 DOM。
- * 唯一保留的定时器是交接的兜底超时：任何异常 20 秒后揭开遮罩并给出可操作界面。
+/**
+ * Entry flow state machine (window.__wenFlow).
+ * Owns #funnelVeil handoff from funnel.html, saved-profile deep links,
+ * URL entry intents (?menu=1 / ?panel=...), and the actionable .entry-fallback
+ * screen so the visitor never lands on an empty page when closing the form.
  */
 
+import { getGuideRoute, resolveGuideKey } from './guide-route.js';
+import { normalizeHomeThemeKey } from './home-theme.js';
 import { focusSafely } from './focus.js';
-import {
-  PANEL_ACTIONS, PAYLOAD_KEY, PROFILE_KEY,
-  isPendingPayload, markApplied, planEntry,
-} from './entry-plan.js';
-import { personaFor } from './entry-personas.js';
 
-const VEIL_ID = 'funnelVeil';
-const FALLBACK_ID = 'entryFallback';
-const HANDOFF_TIMEOUT_MS = 20000;
-const VEIL_FADE_MS = 420;
+const FUNNEL_KEY = 'wen_funnel_v1';
+const PERSONA_KEY = 'wen_funnel_persona';
+const LOAD_PROFILE_KEY = 'wen_load_profile_v1';
 
-let surface = 'boot';           // boot | idle | form | calculating | report
-let returnTo = null;            // 'report' when the form was opened from a report
-let teaserOpen = false;
-let handoffActive = false;
-let handoffTimer = null;
-let appReady = false;
-let queuedOpenForm = false;
-let failed = false;
-let fallback = null;
-let statusMessage = '';
-
-/* ------------------------------ storage ------------------------------ */
-
-function readPayload() {
+function readStorageValue(key) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(PAYLOAD_KEY) || 'null');
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch (_) { return null; }
-}
-function writePayload(payload) {
-  try { localStorage.setItem(PAYLOAD_KEY, JSON.stringify(payload)); } catch (_) {}
-}
-function readProfileId() {
-  try { return localStorage.getItem(PROFILE_KEY); } catch (_) { return null; }
-}
-function removeProfileId() {
-  try { localStorage.removeItem(PROFILE_KEY); } catch (_) {}
-}
-function bumpStat(key) {
+    const v = localStorage.getItem(key);
+    if (v !== null) return v;
+  } catch { /* ignore */ }
   try {
-    const stats = JSON.parse(localStorage.getItem('wen_funnel_stats_v1') || '{}');
-    stats[key] = (stats[key] || 0) + 1;
-    localStorage.setItem('wen_funnel_stats_v1', JSON.stringify(stats));
-  } catch (_) {}
-}
-
-/* --------------------------- visible surfaces --------------------------- */
-
-function ensureFallback() {
-  if (fallback) return fallback;
-  const el = document.createElement('div');
-  el.id = FALLBACK_ID;
-  el.className = 'entry-fallback';
-  el.hidden = true;
-  el.innerHTML = `
-    <div class="ef-card" role="main" aria-label="开始推演">
-      <p class="ef-kicker">问 问 大 师</p>
-      <h1 class="ef-title">从出生信息开始</h1>
-      <p class="ef-desc"></p>
-      <button class="ef-btn ef-primary" type="button"><span>填写出生信息</span><span aria-hidden="true">→</span></button>
-      <button class="ef-btn ef-ghost" type="button">返回入口页</button>
-      <button class="ef-btn ef-ghost ef-retry" type="button" hidden>重新加载</button>
-      <div class="ef-links">
-        <button type="button" data-panel="guide">使用指南</button>
-        <button type="button" data-panel="about">关于问问大师</button>
-        <button type="button" data-panel="disclaimer">免责声明</button>
-      </div>
-    </div>`;
-  document.body.appendChild(el);
-  fallback = el;
-
-  el.querySelector('.ef-primary').addEventListener('click', () => {
-    if (typeof window.TJOpenForm === 'function') window.TJOpenForm();
-    else queuedOpenForm = true; // replayed on tj:app-ready
-  });
-  el.querySelector('.ef-ghost').addEventListener('click', () => { location.href = './funnel.html'; });
-  el.querySelector('.ef-retry').addEventListener('click', () => location.reload());
-  el.querySelectorAll('[data-panel]').forEach(button => {
-    button.addEventListener('click', () => {
-      const fn = PANEL_ACTIONS[button.dataset.panel];
-      if (fn && typeof window[fn] === 'function') window[fn]();
-    });
-  });
-  return el;
-}
-
-function showFallback(message, loadFailed) {
-  const el = ensureFallback();
-  if (typeof message === 'string') statusMessage = message;
-  if (typeof loadFailed === 'boolean') failed = loadFailed;
-  el.querySelector('.ef-desc').textContent = statusMessage ||
-    '填写日期、时间和出生地点，即可生成一份完整的命盘报告。';
-  const isFailed = typeof loadFailed === 'boolean' ? loadFailed : failed;
-  el.querySelector('.ef-primary').disabled = isFailed;
-  el.querySelector('.ef-retry').hidden = !isFailed;
-  el.hidden = false;
-}
-
-function hideFallback() {
-  if (fallback) fallback.hidden = true;
-}
-
-/** One rule decides whether the base surface is visible. No DOM guessing. */
-function sync() {
-  const busy = surface === 'form' || surface === 'calculating' ||
-    surface === 'report' || teaserOpen;
-  if (busy) hideFallback();
-  else showFallback();
-}
-
-function focusTarget() {
-  if (surface === 'form') return document.getElementById('formModalTitle');
-  if (surface === 'report') return document.getElementById('p2MenuBtn');
-  if (!fallback?.hidden) {
-    return failed ? fallback.querySelector('.ef-retry') : fallback.querySelector('.ef-primary');
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
   }
+}
+
+function readJsonStorage(key) {
+  try {
+    const raw = readStorageValue(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getPendingFunnelPayload() {
+  const data = readJsonStorage(FUNNEL_KEY);
+  if (data && !data.applied && data.bd) return data;
   return null;
 }
 
-/* ------------------------------- veil -------------------------------- */
+function markFunnelApplied(payload) {
+  const serialized = JSON.stringify({ ...payload, applied: 1 });
+  try {
+    localStorage.setItem(FUNNEL_KEY, serialized);
+  } catch { /* ignore */ }
+  try {
+    sessionStorage.setItem(FUNNEL_KEY, serialized);
+  } catch { /* ignore */ }
+}
 
-function paintVeil(persona) {
-  const veil = document.getElementById(VEIL_ID);
+function syncVeil(personaKey) {
+  const veil = document.getElementById('funnelVeil');
   if (!veil) return;
+  const route = getGuideRoute(personaKey);
   const portrait = veil.querySelector('[data-veil-portrait]');
   const line = veil.querySelector('[data-veil-line]');
-  if (portrait) portrait.src = persona.poster;
-  if (line) line.textContent = persona.byline;
+  if (portrait && route.veilPortrait) portrait.src = route.veilPortrait;
+  if (line && route.veilLine) line.textContent = route.veilLine;
 }
 
-function removeVeil() {
-  document.documentElement.dataset.handoff = 'done';
-  const veil = document.getElementById(VEIL_ID);
-  if (!veil || veil.dataset.leaving) return;
-  veil.dataset.leaving = '1';
-  veil.classList.add('is-leaving');
-  setTimeout(() => veil.remove(), VEIL_FADE_MS);
-}
-
-/* ---------------------------- transitions ---------------------------- */
-
-function restoreReport() {
-  if (typeof window.showPage2 === 'function') window.showPage2();
-  surface = 'report';
-  sync();
-  focusSafely(document.getElementById('p2MenuBtn'));
-}
-
-function startHandoff(payload) {
-  handoffActive = true;
-  paintVeil(personaFor(payload.trait));
-  // Consume immediately: a refresh or a failed module load must never replay
-  // this questionnaire as an automatic calculation.
-  writePayload(markApplied(payload));
-  window.TJOpenForm?.();
-  const result = window.applyEntryPayload?.(payload);
-  if (result?.warning) console.info('[entry]', result.warning);
-  bumpStat('app_arrive');
-  clearTimeout(handoffTimer);
-  handoffTimer = setTimeout(() => {
-    handoffActive = false;
-    removeVeil();
-    surface = document.body.classList.contains('report-active') ? 'report' : 'idle';
-    sync();
-    showFallback('推演还没完成，可以重新填写出生信息，或返回入口页再试一次。');
-  }, HANDOFF_TIMEOUT_MS);
-  window.calc?.();
-}
-
-function onReady() {
-  if (appReady) return;
-  appReady = true;
-  const intent = window.__wenEntryIntent || {};
-  const payload = readPayload();
-  const profileId = readProfileId();
-  const plan = planEntry({ intent, payload, profileId, appReady: true });
-
-  if (plan.consumePayload && isPendingPayload(payload)) writePayload(markApplied(payload));
-
-  switch (plan.type) {
-    case 'intent': {
-      queuedOpenForm = false;
-      surface = 'idle';
-      sync();
-      if (plan.menu) window.toggleHomeMenu?.(true);
-      if (plan.panel) window[PANEL_ACTIONS[plan.panel]]?.();
-      break;
-    }
-    case 'profile': {
-      queuedOpenForm = false;
-      removeProfileId();
-      window.TJOpenForm?.();
-      // IndexedDB opens asynchronously; loadProfile() is only useful once the
-      // profile store is ready. main.js exposes that single promise.
-      Promise.resolve(window.__wenProfilesReady).catch(() => {}).then(() => {
-        window.loadProfile?.(plan.id);
-      });
-      break;
-    }
-    case 'handoff': {
-      queuedOpenForm = false;
-      startHandoff(plan.payload);
-      break;
-    }
-    default: {
-      // No auto-opened form: an idle surface that the visitor explicitly
-      // leaves. This also keeps tool dialogs (z-index 200) from being covered
-      // by the form modal (z-index 550) before any calculation has happened.
-      surface = 'idle';
-      sync();
-      if (queuedOpenForm) { queuedOpenForm = false; window.TJOpenForm?.(); }
-    }
+function hideVeil({ immediate = false } = {}) {
+  const root = document.documentElement;
+  const veil = document.getElementById('funnelVeil');
+  if (!veil || root.dataset.handoff === 'done') return;
+  if (immediate) {
+    root.dataset.handoff = 'done';
+    veil.classList.remove('is-leaving');
+    return;
   }
+  veil.classList.add('is-leaving');
+  setTimeout(() => {
+    root.dataset.handoff = 'done';
+    veil.classList.remove('is-leaving');
+  }, 420);
 }
 
-/* --------------------------- public callbacks --------------------------- */
+function ensureFallbackEl() {
+  let el = document.getElementById('entryFallback');
+  if (el) return el;
+
+  el = document.createElement('section');
+  el.id = 'entryFallback';
+  el.className = 'entry-fallback';
+  el.setAttribute('aria-label', '问问大师入口');
+  el.hidden = true;
+  el.innerHTML = `
+    <div class="ef-card">
+      <p class="ef-kicker">WENWEN MASTER · 问问大师</p>
+      <h1 class="ef-title" tabindex="-1">东方命理与西方星象</h1>
+      <p class="ef-desc" data-ef-desc>输入出生日期、时间与地点，即可生成四柱八字、紫微斗数、本命星盘与生命灵数推演报告，并随时与问问大师对话追问。</p>
+      <button type="button" class="ef-btn ef-primary" data-ef-action="form">填写生辰开始推演</button>
+      <button type="button" class="ef-btn ef-ghost" data-ef-action="demo">查看示例报告</button>
+      <button type="button" class="ef-btn ef-ghost" data-ef-action="funnel">进入引路人沉浸入口</button>
+      <button type="button" class="ef-btn ef-ghost" data-ef-action="report" hidden>返回当前报告</button>
+      <div class="ef-links">
+        <button type="button" data-ef-action="calendar">万年历 / 流日</button>
+        <button type="button" data-ef-action="archive">档案库</button>
+        <button type="button" data-ef-action="guide">使用指南</button>
+        <button type="button" data-ef-action="menu">打开菜单</button>
+      </div>
+    </div>
+  `;
+
+  const runWhenReady = (fn) => {
+    if (window.__wenAppReady) {
+      fn();
+    } else {
+      window.addEventListener('tj:app-ready', fn, { once: true });
+    }
+  };
+
+  el.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ef-action]');
+    if (!btn) return;
+    const act = btn.dataset.efAction;
+    if (act === 'form') {
+      runWhenReady(() => window.TJOpenForm?.());
+    } else if (act === 'demo') {
+      runWhenReady(() => {
+        if (typeof window.calc === 'function') window.calc(true);
+      });
+    } else if (act === 'funnel') {
+      location.href = './funnel.html';
+    } else if (act === 'report') {
+      if (window._ctx && typeof window.showPage2 === 'function') {
+        window.showPage2();
+        window.__wenFlow?.onReportReady?.();
+      }
+    } else if (act === 'calendar') {
+      window.openCalendarMode?.();
+    } else if (act === 'archive') {
+      runWhenReady(() => window.openArchiveModal?.());
+    } else if (act === 'guide') {
+      runWhenReady(() => window.openNoviceGuide?.());
+    } else if (act === 'menu') {
+      window.toggleHomeMenu?.(true);
+    }
+  });
+
+  document.body.appendChild(el);
+  return el;
+}
 
 export function initEntryFlow() {
-  if (window.__wenFlow) return window.__wenFlow;
+  const root = document.documentElement;
+  const intent = window.__wenEntryIntent || {};
+  const pendingPayload = getPendingFunnelPayload();
+  const savedPersona = (() => {
+    try {
+      return localStorage.getItem(PERSONA_KEY) || pendingPayload?.trait || 'moonfox';
+    } catch {
+      return 'moonfox';
+    }
+  })();
 
-  const api = {
-    get state() { return surface; },
-    isAutoAdvance: () => handoffActive,
-    focusTarget,
+  syncVeil(savedPersona);
 
+  let state = root.dataset.handoff === 'pending' ? 'handoff' : 'boot';
+  let autoAdvance = state === 'handoff';
+  let isFunnelRun = Boolean(pendingPayload && !intent.menu && !intent.panel);
+  let currentHandoffTs = Number(pendingPayload?.ts) || 0;
+  let skipCalcAnim = Boolean(pendingPayload?.skipAnim && !intent.menu && !intent.panel);
+  let handoffTimeout = null;
+  let loadFailed = false;
+
+  const isFunnelMode = () => root.dataset.entry === 'funnel';
+  const hasReport = () => Boolean(window._ctx && document.getElementById('p2Inner')?.children.length);
+  const isReportVisible = () => Boolean(document.body.classList.contains('report-active'));
+
+  function setFallbackVisible(visible, { errorText } = {}) {
+    if (!isFunnelMode()) return;
+    const el = ensureFallbackEl();
+    const reportBtn = el.querySelector('[data-ef-action="report"]');
+    const descEl = el.querySelector('[data-ef-desc]');
+    if (reportBtn) reportBtn.hidden = !hasReport();
+    if (descEl && errorText) {
+      descEl.textContent = errorText;
+    }
+    el.hidden = !visible;
+    if (visible) {
+      state = 'fallback';
+    }
+  }
+
+  function clearHandoffTimer() {
+    if (handoffTimeout) {
+      clearTimeout(handoffTimeout);
+      handoffTimeout = null;
+    }
+  }
+
+  const flow = {
+    get state() {
+      return state;
+    },
+    isAutoAdvance() {
+      return autoAdvance;
+    },
+    isFunnelHandoff() {
+      return isFunnelRun;
+    },
+    getHandoffTs() {
+      return currentHandoffTs;
+    },
+    shouldSkipCalcAnimation() {
+      return skipCalcAnim;
+    },
     onFormOpen() {
-      surface = 'form';
-      sync();
+      state = 'form';
+      setFallbackVisible(false);
     },
     onFormClosed() {
-      if (returnTo === 'report') { returnTo = null; restoreReport(); return; }
-      surface = 'idle';
-      sync();
-      if (failed) showFallback('应用加载失败，请检查网络后重新加载。', true);
-      focusSafely(focusTarget());
-    },
-    /** 「重新推演」：报告 → 表单；关闭表单要回到报告，而不是被重定向。 */
-    onReportBack() {
-      returnTo = 'report';
-      window.TJOpenForm?.();
+      if (isReportVisible()) {
+        state = 'report';
+        setFallbackVisible(false);
+      } else {
+        setFallbackVisible(true);
+      }
     },
     onCalcStart() {
-      surface = 'calculating';
-      sync();
-    },
-    onReportReady() {
-      clearTimeout(handoffTimer);
-      handoffActive = false;
-      removeVeil();
-      surface = 'report';
-      sync();
+      state = 'calculating';
+      setFallbackVisible(false);
     },
     onCalcFailed({ formOpen = false } = {}) {
-      clearTimeout(handoffTimer);
-      handoffActive = false;
-      removeVeil();
-      if (returnTo === 'report') { returnTo = null; restoreReport(); return; }
-      surface = formOpen ? 'form' : 'idle';
-      sync();
+      autoAdvance = false;
+      isFunnelRun = false;
+      skipCalcAnim = false;
+      clearHandoffTimer();
+      hideVeil();
+      if (formOpen) {
+        state = 'form';
+        setFallbackVisible(false);
+      } else if (isReportVisible()) {
+        state = 'report';
+        setFallbackVisible(false);
+      } else {
+        setFallbackVisible(true);
+      }
     },
-    onTeaserOpen() { teaserOpen = true; sync(); },
-    onTeaserClosed() { teaserOpen = false; removeVeil(); sync(); },
-    onMenuToggle(open) { if (open) hideFallback(); else sync(); },
+    onReportReady() {
+      autoAdvance = false;
+      isFunnelRun = false;
+      skipCalcAnim = false;
+      state = 'report';
+      clearHandoffTimer();
+      hideVeil();
+      setFallbackVisible(false);
+    },
+    onMenuToggle(open) {
+      if (!open && !isReportVisible() && !document.getElementById('formModal')?.classList.contains('open')) {
+        setFallbackVisible(true);
+      }
+    },
     onAppLoadFailed() {
-      clearTimeout(handoffTimer);
-      handoffActive = false;
-      queuedOpenForm = false;
-      removeVeil();
-      surface = 'idle';
-      showFallback('应用加载失败，请检查网络后重新加载。', true);
-      focusSafely(fallback?.querySelector('.ef-retry'));
+      loadFailed = true;
+      autoAdvance = false;
+      clearHandoffTimer();
+      hideVeil();
+      setFallbackVisible(true, {
+        errorText: '主模块加载未能完成，请检查网络后刷新页面重试。',
+      });
+    },
+    focusTarget() {
+      const fb = document.getElementById('entryFallback');
+      if (fb && !fb.hidden) {
+        return fb.querySelector('[data-ef-action="form"]') || fb.querySelector('.ef-title');
+      }
+      return null;
     },
   };
 
-  window.__wenFlow = api;
-  ensureFallback();
-  sync();
-  if (window.__wenAppReady) queueMicrotask(onReady);
-  else window.addEventListener('tj:app-ready', onReady, { once: true });
-  return api;
+  window.__wenFlow = flow;
+
+  // Guard against an indefinitely stuck veil
+  if (state === 'handoff') {
+    handoffTimeout = setTimeout(() => {
+      if (state === 'handoff' || root.dataset.handoff === 'pending') {
+        autoAdvance = false;
+        hideVeil();
+        if (!isReportVisible()) {
+          setFallbackVisible(true, {
+            errorText: '推演准备超时，你可以直接填写生辰或查看示例报告。',
+          });
+        }
+      }
+    }, 12000);
+  }
+
+  async function runPostReadyFlow() {
+    if (loadFailed) return;
+
+    // 1. Saved profile deep-link handoff
+    let pendingProfileId = null;
+    try {
+      pendingProfileId = readStorageValue(LOAD_PROFILE_KEY);
+      if (pendingProfileId) {
+        try { localStorage.removeItem(LOAD_PROFILE_KEY); } catch { /* ignore */ }
+        try { sessionStorage.removeItem(LOAD_PROFILE_KEY); } catch { /* ignore */ }
+      }
+    } catch { /* ignore */ }
+
+    if (pendingProfileId && typeof window.loadProfile === 'function') {
+      hideVeil();
+      setFallbackVisible(false);
+      try {
+        await window.loadProfile(Number(pendingProfileId));
+        return;
+      } catch (e) {
+        console.warn('[entry-flow] 档案加载失败', e);
+      }
+    }
+
+    // 2. Funnel questionnaire handoff
+    const payload = getPendingFunnelPayload();
+    if (payload && !intent.menu && !intent.panel) {
+      const themeKey = normalizeHomeThemeKey(payload.trait || savedPersona);
+      try {
+        localStorage.setItem(PERSONA_KEY, resolveGuideKey(themeKey));
+      } catch { /* ignore */ }
+      window.__wenHomeTheme?.setTheme?.(themeKey, { persist: true });
+      syncVeil(themeKey);
+
+      if (typeof window.applyEntryPayload === 'function') {
+        window.applyEntryPayload(payload);
+      }
+      markFunnelApplied(payload);
+      isFunnelRun = true;
+      currentHandoffTs = Number(payload.ts) || Date.now();
+      if (payload.skipAnim) {
+        skipCalcAnim = true;
+        autoAdvance = false;
+        hideVeil({ immediate: true });
+      } else {
+        skipCalcAnim = false;
+        autoAdvance = true;
+      }
+      if (typeof window.calc === 'function') {
+        window.calc(false);
+        return;
+      }
+    }
+
+    // 3. Explicit URL intent (?menu=1 or ?panel=...)
+    hideVeil();
+    if (intent.menu) {
+      setFallbackVisible(true);
+      window.toggleHomeMenu?.(true);
+      return;
+    }
+    if (intent.panel) {
+      const p = String(intent.panel);
+      if (p === 'form') {
+        setFallbackVisible(true);
+        window.TJOpenForm?.();
+        return;
+      }
+      if (p === 'calendar') {
+        setFallbackVisible(true);
+        window.openCalendarMode?.();
+        return;
+      }
+      if (p === 'archive') {
+        setFallbackVisible(true);
+        window.openArchiveModal?.();
+        return;
+      }
+      if (p === 'guide') {
+        setFallbackVisible(true);
+        window.openNoviceGuide?.();
+        return;
+      }
+      if (p === 'demo' && typeof window.calc === 'function') {
+        window.calc(true);
+        return;
+      }
+    }
+
+    // 4. Direct visit to index.html without handoff or active report
+    if (!isReportVisible() && !document.getElementById('formModal')?.classList.contains('open')) {
+      setFallbackVisible(true);
+      const target = flow.focusTarget();
+      if (target) focusSafely(target);
+    }
+  }
+
+  if (window.__wenAppReady) {
+    queueMicrotask(runPostReadyFlow);
+  } else {
+    window.addEventListener('tj:app-ready', runPostReadyFlow, { once: true });
+  }
+
+  return flow;
 }

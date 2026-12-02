@@ -4,6 +4,10 @@
 import './enhance.css';
 import './evolve.css';
 import './guide.css';
+import './character-calculation.css';
+import './character-report.css';
+import './chat-master.css';
+import './styles/95-editorial-polish.css';
 import { showToast } from './ui/toast.js';
 import { showFunnelTeaserIfNeeded } from './ui/funnel-teaser.js';
 import { focusSafely } from './ui/focus.js';
@@ -20,6 +24,7 @@ import { initSectionTabs } from './ui/section-tabs.js';
 import { TJ } from './state/tj.js';
 import { getCtx } from './state/context.js';
 import { closeToolPage, openToolPage } from './tools/center.js';
+import { bootstrap as bootstrapTools2 } from './tools2/index.js';
 import { openDecisionTool, runDecisionTool } from './tools/decision.js';
 import { startBreathTool } from './tools/wellness.js';
 import { runWealthTool } from './tools/wealth.js';
@@ -94,8 +99,7 @@ function onWindowLoad(callback){
   else window.addEventListener('load',callback,{once:true});
 }
 
-/* tools2 改为动态 import（见文件末尾 bootstrap 处）：
-   工具系统体积大且非首屏必需，独立成异步 chunk，缩小主包。 */
+/* tools2 随主应用模块静态加载并在文末 bootstrap，避免异步分包加载失败或竞态。 */
 
 initWeather();
 initSectionTabs();
@@ -241,10 +245,10 @@ initProfiles(calc);
   }
   window.TJActivateMingTab=function(key){activateSecGroup('s-ming','ming','data-ming',key);};
   window.TJActivateRelTab=function(key){activateSecGroup('s-rel','rel','data-rel',key);};
-  // 西方三分区标签组(与东方同款切换)
-  window.TJActivateWastroTab=function(key){activateSecGroup('s-ming','wastro','data-wastro',key);};
-  window.TJActivateWhoroTab=function(key){activateSecGroup('s-yun','whoro','data-whoro',key);};
-  window.TJActivateWnumTab=function(key){activateSecGroup('s-rel','wnum','data-wnum',key);};
+  // 西方三分区标签组(挂在 #s-astro 内，与东方同款切换)
+  window.TJActivateWastroTab=function(key){activateSecGroup('s-astro','wastro','data-wastro',key);};
+  window.TJActivateWhoroTab=function(key){activateSecGroup('s-astro','whoro','data-whoro',key);};
+  window.TJActivateWnumTab=function(key){activateSecGroup('s-astro','wnum','data-wnum',key);};
 
   // 6. 档案菜单切换（使用 IndexedDB）
   window.TJToggleProfileMenu=async function(){
@@ -383,6 +387,18 @@ window.applyEntryPayload = function(payload){
     set('cInp',defaults.city);
     placeInput.value=defaults.place;
   }
+  if(payload.resultStyle&&typeof window.selectResultStyle==='function'){
+    window.selectResultStyle(payload.resultStyle);
+  }
+  if(typeof payload.useTrueSolar==='boolean'){
+    const sw=document.getElementById('swTrueSolar');
+    const swText=document.getElementById('swText');
+    if(sw){
+      sw.classList.toggle('on',payload.useTrueSolar);
+      sw.setAttribute('aria-checked',String(payload.useTrueSolar));
+      if(swText)swText.textContent=(payload.useTrueSolar?'开启':'关闭')+'真太阳时（按时区、经度和均时差估算）';
+    }
+  }
   clearFormError();
   window._formDirty=false;
   return {ok:true,warning};
@@ -461,12 +477,15 @@ async function calc(isDemoPreview=false){
   let scene=null,completed=false;
   // Only the calculation belonging to this handoff may present its teaser.
   // A saved profile or a manual recalculation must never inherit an old one.
-  const isFunnelHandoff=!!window.__wenFlow?.isAutoAdvance?.();
+  const isFunnelHandoff=!!window.__wenFlow?.isFunnelHandoff?.();
+  const isAutoAdvance=!!window.__wenFlow?.isAutoAdvance?.();
+  const handoffTs=window.__wenFlow?.getHandoffTs?.()||0;
+  const skipCalcAnim=!!window.__wenFlow?.shouldSkipCalcAnimation?.();
   try{
-    if(!fromCalendar){
+    if(!fromCalendar&&!skipCalcAnim){
       // Only an in-flight funnel handoff may auto-acknowledge the result;
       // every other visit keeps the explicit "查看报告" confirmation.
-      scene=beginCharacterCalculation({autoAdvance:isFunnelHandoff});
+      scene=beginCharacterCalculation({autoAdvance:isAutoAdvance});
       if(scene)await scene.paint(); // 让角色场景先绘制，再执行同步排盘
     }
     doCompute();
@@ -492,13 +511,14 @@ async function calc(isDemoPreview=false){
     }
     showPage2();
     characterCompanion.onReportReady({isDemo:isDemoPreview});
-    // 只显示这次问卷对应的预告，避免旧问卷串到档案或手动推演。
-    if(isFunnelHandoff)try { showFunnelTeaserIfNeeded(); } catch (e) { console.warn('[funnel] 预告页失败', e); }
     window.__wenFlow?.onReportReady?.();
     // 推演完成后先落在「命理 · 命盘」：速读与四柱是这份报告的第一层。
     openResultView('s-ming');
+    // 仅对本次来自首屏/漏斗的推演展示引路人命盘预告页，避免串到旧档案或站内重算。
+    let teaserEl=null;
+    if(isFunnelHandoff)try { teaserEl=showFunnelTeaserIfNeeded({handoffTs}); } catch (e) { console.warn('[funnel] 预告页失败', e); }
     formReturnFocus=null;
-    focusSafely(document.getElementById('p2MenuBtn'));
+    if(!teaserEl)focusSafely(document.getElementById('p2MenuBtn'));
     completed=true;
   }catch(e){
     // Keep the original form and last successful context available for retry.
@@ -1288,25 +1308,14 @@ function toggleUserMode(){
 })();
 
 /* ============================================================
-   tools2 · 非首屏功能在首页素材完成后加载；点日历时立即按需加载。
+   tools2 · 随主应用模块同步初始化，避免动态 import 失败或竞态。
    bootstrap 必须位于所有旧 IIFE 之后，避免旧入口覆盖新入口。
    ============================================================ */
-let tools2Promise;
 function ensureTools2(){
-  if(!tools2Promise){
-    tools2Promise=import('./tools2/index.js')
-      .then(m=>{m.bootstrap();})
-      .catch(e=>{tools2Promise=null;throw e;});
-  }
-  return tools2Promise;
+  if(!window._tools2Ready)bootstrapTools2();
+  return Promise.resolve();
 }
-function scheduleTools2(){
-  const start=()=>ensureTools2().catch(e=>console.error('[tools2] 加载失败，继续使用旧版工具页',e));
-  if('requestIdleCallback' in window)window.requestIdleCallback(start,{timeout:1500});
-  else setTimeout(start,100);
-}
-if(document.readyState==='complete')scheduleTools2();
-else window.addEventListener('load',scheduleTools2,{once:true});
+bootstrapTools2();
 
 /* 术语解释：选中文字 → 右键/长按菜单（取消自动下划线标注） */
 installSelectionGloss();

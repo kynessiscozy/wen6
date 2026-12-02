@@ -27,13 +27,26 @@
   })();
 </script>
 <script>
-  // This is the PWA start page: register on the first visit, not only after
-  // navigating to index.html. Do not reload while a questionnaire is in use.
-  if ('serviceWorker' in navigator) {
+  // Register SW on production hosts; skip and clean up on dev/preview servers so edits are never masked by stale cache.
+  (function () {
+    var isDevServer = location.port === '5173' || location.port === '5174' || location.port === '3000' ||
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1' || /^ais-dev-/i.test(location.hostname);
+    if (!('serviceWorker' in navigator)) return;
+    if (isDevServer) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (reg) { reg.unregister(); });
+      }).catch(function () {});
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (keys) {
+          keys.forEach(function (key) { caches.delete(key); });
+        }).catch(function () {});
+      }
+      return;
+    }
     navigator.serviceWorker.register('./sw.js').then(function (registration) {
       return registration.update();
     }).catch(function () { /* The online experience still works without a worker. */ });
-  }
+  })();
 </script>
 <style>
   :root{
@@ -246,19 +259,22 @@
      六位共用一张 art/cta-foil.webp，按 --cta-foil-hue 旋到各自主题色；
      不再用六套异形 clip-path。贴图放在 ::before 上，screen 混合让近黑底透出
      主题渐变，只留下细箔纹；文字、徽记与箭头在贴图之上。 */
-  #s-entry .cta-wrap{position:relative;align-self:stretch;width:100%;max-width:440px;height:60px;
-    margin:26px auto 0;border-radius:18px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+  .persona-route + .cta-row{margin-top:24px}
+  #s-entry .cta-row{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:10px;
+    width:100%;max-width:440px;margin:24px auto 0;align-items:stretch}
+  #s-entry .cta-wrap{position:relative;width:100%;height:58px;
+    margin:0;border-radius:18px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
   /* 入场沿用全局 .rise；静止后不再呼吸 / 闪烁，只有 hover / active / focus 的极轻反馈。 */
   #s-entry .cta-edge{position:absolute;inset:-1px;border-radius:19px;
     border:1px solid color-mix(in srgb,var(--gold) 34%,transparent);
     box-shadow:0 0 0 1px rgba(255,255,255,.04) inset;pointer-events:none}
-  #s-entry .cta{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) 18px;
-    align-items:center;gap:10px;width:100%;height:100%;padding:0 18px;
+  #s-entry .cta{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 14px;
+    align-items:center;gap:8px;width:100%;height:100%;padding:0 12px 0 10px;
     appearance:none;border:1px solid color-mix(in srgb,var(--gold) 48%,transparent);border-radius:18px;
     background:linear-gradient(180deg,var(--button-top),var(--button-bottom));color:#fff;
-    font:inherit;font-size:16px;letter-spacing:.28em;text-indent:.28em;cursor:pointer;
+    font:600 15px/1 var(--funnel-sans);letter-spacing:.14em;text-indent:.14em;white-space:nowrap;cursor:pointer;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.22);
-    transition:transform .15s ease,border-color .2s ease,box-shadow .2s ease;overflow:hidden}
+    transition:transform .16s cubic-bezier(.16,1,.3,1),border-color .18s ease,box-shadow .18s ease;overflow:hidden}
   #s-entry .cta::before{content:'';position:absolute;inset:0;border-radius:inherit;
     background:url('./art/cta-foil.webp') center/100% 100% no-repeat;
     mix-blend-mode:screen;opacity:.46;
@@ -267,13 +283,13 @@
   #s-entry .cta::after{content:'';position:absolute;inset:1px;border-radius:17px;
     border:1px solid rgba(255,255,255,.07);pointer-events:none}
   #s-entry .cta:hover{border-color:color-mix(in srgb,var(--gold) 72%,transparent);
-    transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 12px rgba(var(--accent-rgb),.10)}
-  #s-entry .cta:active{transform:scale(.99)}
+    transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 12px rgba(var(--accent-rgb),.12)}
+  #s-entry .cta:active{transform:scale(.985)}
   #s-entry .cta:focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
-  #s-entry .cta-seal{position:relative;z-index:2;display:grid;place-items:center;width:34px;height:34px;
+  #s-entry .cta-seal{position:relative;z-index:2;display:grid;place-items:center;width:30px;height:30px;
     border-radius:50%;border:1px solid color-mix(in srgb,var(--gold-soft) 55%,transparent);
     background:rgba(255,255,255,.07);box-shadow:0 0 12px rgba(var(--accent-rgb),.12) inset}
-  #s-entry .cta-emblem{width:18px;height:18px;color:var(--gold-soft);
+  #s-entry .cta-emblem{width:16px;height:16px;color:var(--gold-soft);
     fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
   #s-entry .cta-emblem [data-emblem]{display:none}
   /* 带上 #s-entry 才能压过上面的隐藏规则（ID 选择器优先级更高）。 */
@@ -284,8 +300,116 @@
   html[data-funnel-persona="muse"] #s-entry .cta-emblem [data-emblem="muse"],
   html[data-funnel-persona="xingluo"] #s-entry .cta-emblem [data-emblem="xingluo"]{display:inline}
   #s-entry .cta-label,#s-entry .cta-arrow{position:relative;z-index:2}
-  #s-entry .cta-label{text-align:center}
-  #s-entry .cta-arrow{color:var(--gold-soft);font-size:18px;line-height:1;opacity:.78}
+  #s-entry .cta-label{text-align:center;overflow:hidden;text-overflow:ellipsis}
+  #s-entry .cta-arrow{color:var(--gold-soft);font-size:17px;line-height:1;opacity:.82}
+
+  /* 右侧快捷按钮：直接推演，与当前引路人色盘同步的暗色磨砂金线质感 */
+  #s-entry .cta-quick-wrap{position:relative;width:100%;height:58px;border-radius:18px;
+    filter:drop-shadow(0 8px 18px rgba(0,0,0,.38))}
+  #s-entry .cta-quick{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    width:100%;height:100%;padding:0 14px;appearance:none;border-radius:18px;
+    border:1px solid color-mix(in srgb,var(--gold) 52%,transparent);
+    background:rgba(var(--shade-rgb),.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    color:var(--ink);font:600 15px/1 var(--funnel-sans);letter-spacing:.12em;white-space:nowrap;cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+    transition:transform .16s cubic-bezier(.16,1,.3,1),border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+  #s-entry .cta-quick svg{width:16px;height:16px;flex-shrink:0;color:var(--gold-soft);
+    fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  #s-entry .cta-quick:hover{border-color:color-mix(in srgb,var(--gold) 82%,transparent);
+    background:color-mix(in srgb,var(--card-on) 76%,rgba(var(--shade-rgb),.88));
+    transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 12px rgba(var(--accent-rgb),.12)}
+  #s-entry .cta-quick:active{transform:scale(.985)}
+  #s-entry .cta-quick:focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
+  @media (max-width:374px){
+    #s-entry .cta-row{gap:8px}
+    #s-entry .cta{padding:0 9px 0 8px;gap:6px;font-size:14px;letter-spacing:.08em;text-indent:.08em;grid-template-columns:26px minmax(0,1fr) 12px}
+    #s-entry .cta-seal{width:26px;height:26px}
+    #s-entry .cta-emblem{width:14px;height:14px}
+    #s-entry .cta-quick{padding:0 10px;gap:5px;font-size:14px;letter-spacing:.08em}
+  }
+
+  /* 首屏「直接推演」快速填表弹窗 */
+  .dc-modal{position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;
+    padding:16px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
+  .dc-modal.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease,visibility 0s}
+  .dc-modal[hidden]{display:none}
+  .dc-backdrop{position:absolute;inset:0;background:rgba(4,6,10,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .dc-sheet{position:relative;z-index:1;width:min(440px,100%);max-height:min(88dvh,720px);overflow-y:auto;
+    padding:24px 22px 22px;border-radius:22px;border:1px solid color-mix(in srgb,var(--gold) 44%,transparent);
+    background:linear-gradient(180deg,color-mix(in srgb,var(--card) 96%,#000),rgba(var(--shade-rgb),.97));
+    color:var(--ink);box-shadow:0 24px 64px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.08);
+    transform:translateY(12px) scale(.985);transition:transform .22s cubic-bezier(.16,1,.3,1)}
+  .dc-modal.open .dc-sheet{transform:none}
+  .dc-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;
+    border:1px solid var(--line);background:rgba(var(--shade-rgb),.7);color:var(--ink-dim);
+    font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;
+    transition:border-color .16s ease,color .16s ease,background-color .16s ease}
+  .dc-close:hover{border-color:var(--gold);color:var(--ink);background:var(--card-on)}
+  .dc-close:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+  .dc-kicker{font-size:12px;letter-spacing:.14em;color:var(--gold-soft);margin-bottom:6px;padding-right:44px}
+  .dc-title{font-family:var(--funnel-serif);font-size:22px;font-weight:700;line-height:1.3;color:var(--ink);padding-right:44px}
+  .dc-title:focus{outline:none}
+  .dc-sub{margin-top:6px;font-size:13px;line-height:1.65;color:var(--ink-dim)}
+  .dc-form{margin-top:18px;display:grid;gap:14px}
+  .dc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .dc-field{display:grid;gap:6px;min-width:0}
+  .dc-field.full{grid-column:1/-1}
+  .dc-field label,.dc-field-label{font-size:12.5px;font-weight:600;color:var(--ink-dim);letter-spacing:.04em}
+  .dc-field input[type="date"],.dc-field input[type="time"],.dc-field input[type="text"]{
+    width:100%;min-height:46px;padding:10px 12px;border-radius:12px;
+    border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);
+    background:rgba(var(--shade-rgb),.72);color:var(--ink);color-scheme:dark;
+    font:inherit;font-size:15px;font-variant-numeric:tabular-nums;
+    transition:border-color .16s ease,box-shadow .16s ease}
+  .dc-field input::placeholder{color:var(--ink-dim);opacity:.65}
+  .dc-field input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.18)}
+  .dc-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px;
+    border-radius:12px;border:1px solid color-mix(in srgb,var(--gold) 26%,transparent);
+    background:rgba(var(--shade-rgb),.65)}
+  .dc-seg button{min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--ink-dim);
+    font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer;
+    transition:background-color .16s ease,color .16s ease}
+  .dc-seg button.on{background:var(--card-on);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent)}
+  .dc-seg button:focus-visible{outline:2px solid var(--gold-soft);outline-offset:1px}
+  .dc-style-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+  .dc-style-hint{font-size:12px;color:var(--ink-dim);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dc-style-opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .dc-style-btn{min-height:40px;padding:8px 4px;border-radius:10px;
+    border:1px solid color-mix(in srgb,var(--gold) 26%,transparent);
+    background:rgba(var(--shade-rgb),.62);color:var(--ink-dim);
+    font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;
+    transition:border-color .16s ease,background-color .16s ease,color .16s ease}
+  .dc-style-btn.on{border-color:var(--gold);background:var(--card-on);color:var(--ink)}
+  .dc-style-btn:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+  .dc-switch-row{display:flex;align-items:center;gap:10px;padding:4px 0}
+  .dc-switch{position:relative;width:44px;height:26px;flex-shrink:0;border-radius:999px;
+    border:1px solid color-mix(in srgb,var(--gold) 36%,transparent);
+    background:rgba(var(--shade-rgb),.75);cursor:pointer;transition:background-color .18s ease,border-color .18s ease}
+  .dc-switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:var(--ink-dim);transition:transform .18s cubic-bezier(.16,1,.3,1),background-color .18s ease}
+  .dc-switch.on{background:var(--button-top);border-color:var(--gold)}
+  .dc-switch.on::after{transform:translateX(18px);background:#fff}
+  .dc-switch:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+  .dc-switch-text{font-size:12.5px;line-height:1.5;color:var(--ink-dim)}
+  .dc-err{min-height:18px;font-size:13px;color:#ff9d86;line-height:1.5}
+  .dc-err:empty{display:none}
+  .dc-submit{width:100%;min-height:52px;padding:12px 18px;border-radius:14px;
+    border:1px solid color-mix(in srgb,var(--gold) 62%,transparent);
+    background:linear-gradient(180deg,var(--button-top),var(--button-bottom));color:#fff;
+    font:600 15.5px/1 var(--funnel-sans);letter-spacing:.14em;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 22px rgba(0,0,0,.35);
+    transition:transform .16s cubic-bezier(.16,1,.3,1),border-color .18s ease,box-shadow .18s ease}
+  .dc-submit:hover{border-color:var(--gold-soft);transform:translateY(-1px)}
+  .dc-submit:active{transform:scale(.985)}
+  .dc-submit:focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
+  .dc-privacy{font-size:11.5px;line-height:1.55;color:var(--ink-dim);opacity:.82;text-align:center}
+  @media (max-width:400px){
+    .dc-sheet{padding:20px 16px 18px}
+    .dc-grid{grid-template-columns:1fr}
+    .dc-style-btn{font-size:12.5px}
+  }
   .fineprint{margin-top:18px;padding-top:0;font-size:11.5px;line-height:1.6;color:var(--ink-dim);opacity:.85;text-align:center}
   /* An explicit exit remains available throughout data collection. */
   .funnel-exit{position:fixed;top:calc(14px + env(safe-area-inset-top, 0px));right:16px;z-index:200;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(var(--shade-rgb),.9);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
@@ -431,27 +555,102 @@
         <b>这位引路人会带你走</b>
         <span id="personaRoute">四柱与日主 → 星盘三核 → 答案之书 → 问问追问</span>
       </button>
-      <div class="cta-wrap rise" style="--d:.35s">
-        <span class="cta-edge" aria-hidden="true"></span>
-        <button class="cta" type="button" id="btnStart" data-guide-element="月与水">
-          <span class="cta-seal" aria-hidden="true">
-            <svg class="cta-emblem" viewBox="0 0 24 24" focusable="false">
-              <g data-emblem="moonfox"><path d="M17.5 3.6A8.6 8.6 0 1 0 20.4 16.8 9.8 9.8 0 0 1 17.5 3.6Z"/></g>
-              <g data-emblem="yuchen"><path d="M8 20h8V9l-4-6-4 6z"/><path d="M10 9h4"/></g>
-              <g data-emblem="xiyao"><path d="M12 3c2.6 2.5 4.2 4.6 4.2 6.6a4.2 4.2 0 0 1-8.4 0C7.8 7.6 9.4 5.5 12 3z"/><path d="M12 9.6V21"/></g>
-              <g data-emblem="diyan"><circle cx="12" cy="12" r="8.5"/><rect x="9" y="9" width="6" height="6" rx="1"/></g>
-              <g data-emblem="muse"><path d="M6 3h12v18H6z"/><path d="M12 8l1.1 2.9L16 12l-2.9 1.1L12 16l-1.1-2.9L8 12l2.9-1.1z"/></g>
-              <g data-emblem="xingluo"><path d="M12 2.5l2.4 7.1 7.1 2.4-7.1 2.4L12 21.5l-2.4-7.1L2.5 12l7.1-2.4z"/></g>
-            </svg>
-          </span>
-          <span class="cta-label">进入命盘厅</span>
-          <span class="cta-arrow" aria-hidden="true">›</span>
-        </button>
+      <div class="cta-row rise" style="--d:.35s">
+        <div class="cta-wrap">
+          <span class="cta-edge" aria-hidden="true"></span>
+          <button class="cta" type="button" id="btnStart" data-guide-element="月与水">
+            <span class="cta-seal" aria-hidden="true">
+              <svg class="cta-emblem" viewBox="0 0 24 24" focusable="false">
+                <g data-emblem="moonfox"><path d="M17.5 3.6A8.6 8.6 0 1 0 20.4 16.8 9.8 9.8 0 0 1 17.5 3.6Z"/></g>
+                <g data-emblem="yuchen"><path d="M8 20h8V9l-4-6-4 6z"/><path d="M10 9h4"/></g>
+                <g data-emblem="xiyao"><path d="M12 3c2.6 2.5 4.2 4.6 4.2 6.6a4.2 4.2 0 0 1-8.4 0C7.8 7.6 9.4 5.5 12 3z"/><path d="M12 9.6V21"/></g>
+                <g data-emblem="diyan"><circle cx="12" cy="12" r="8.5"/><rect x="9" y="9" width="6" height="6" rx="1"/></g>
+                <g data-emblem="muse"><path d="M6 3h12v18H6z"/><path d="M12 8l1.1 2.9L16 12l-2.9 1.1L12 16l-1.1-2.9L8 12l2.9-1.1z"/></g>
+                <g data-emblem="xingluo"><path d="M12 2.5l2.4 7.1 7.1 2.4-7.1 2.4L12 21.5l-2.4-7.1L2.5 12l7.1-2.4z"/></g>
+              </svg>
+            </span>
+            <span class="cta-label">进入命盘厅</span>
+            <span class="cta-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+        <div class="cta-quick-wrap">
+          <button class="cta-quick" type="button" id="btnDirectCalc" aria-haspopup="dialog" aria-controls="directCalcModal">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 3L4.5 13.5H12L11 21L19.5 10.5H12L13 3Z"/></svg>
+            <span>直接推演</span>
+          </button>
+        </div>
       </div>
       <p class="fineprint rise" style="--d:.5s">出生信息只保存在本机，不上传、不注册</p>
     </div>
   </div>
 </section>
+
+<!-- 首屏「直接推演」快速填表弹窗 -->
+<div class="dc-modal" id="directCalcModal" role="dialog" aria-modal="true" aria-labelledby="dcTitle" aria-describedby="dcSub" aria-hidden="true" hidden>
+  <div class="dc-backdrop" data-dc-close></div>
+  <div class="dc-sheet">
+    <button class="dc-close" id="dcClose" type="button" data-dc-close aria-label="关闭弹窗">×</button>
+    <p class="dc-kicker" id="dcGuideKicker">月白 · 快速起盘</p>
+    <h2 class="dc-title" id="dcTitle" tabindex="-1">直接推演</h2>
+    <p class="dc-sub" id="dcSub">填写生辰信息，跳过过场动画直接生成命盘报告。</p>
+    <form class="dc-form" id="dcForm" novalidate>
+      <div class="dc-grid">
+        <div class="dc-field">
+          <label for="dcDate">出生日期（公历）</label>
+          <input type="date" id="dcDate" name="bd" value="1995-06-15" required>
+        </div>
+        <div class="dc-field">
+          <label for="dcTime">出生时间</label>
+          <input type="time" id="dcTime" name="timeStr" value="09:00">
+        </div>
+        <div class="dc-field">
+          <label for="dcCity">出生地点</label>
+          <input type="text" id="dcCity" name="cityName" list="dcCityList" value="上海" placeholder="如：北京、上海、广州" autocomplete="off">
+          <datalist id="dcCityList">
+            <option value="北京"></option><option value="上海"></option><option value="广州"></option><option value="深圳"></option>
+            <option value="天津"></option><option value="重庆"></option><option value="杭州"></option><option value="南京"></option>
+            <option value="苏州"></option><option value="成都"></option><option value="武汉"></option><option value="西安"></option>
+            <option value="长沙"></option><option value="郑州"></option><option value="青岛"></option><option value="济南"></option>
+            <option value="厦门"></option><option value="福州"></option><option value="合肥"></option><option value="昆明"></option>
+            <option value="沈阳"></option><option value="大连"></option><option value="哈尔滨"></option><option value="长春"></option>
+            <option value="香港"></option><option value="澳门"></option><option value="台北"></option><option value="新加坡"></option>
+            <option value="东京"></option><option value="首尔"></option><option value="伦敦"></option><option value="巴黎"></option>
+            <option value="纽约"></option><option value="洛杉矶"></option><option value="旧金山"></option><option value="多伦多"></option>
+            <option value="温哥华"></option><option value="悉尼"></option><option value="墨尔本"></option>
+          </datalist>
+        </div>
+        <div class="dc-field">
+          <span class="dc-field-label" id="dcGenLabel">性别</span>
+          <input type="hidden" id="dcGen" name="gen" value="male">
+          <div class="dc-seg" role="radiogroup" aria-labelledby="dcGenLabel">
+            <button type="button" class="on" data-dc-gen="male" role="radio" aria-checked="true">男（乾造）</button>
+            <button type="button" data-dc-gen="female" role="radio" aria-checked="false">女（坤造）</button>
+          </div>
+        </div>
+        <div class="dc-field full">
+          <div class="dc-style-head">
+            <span class="dc-field-label" id="dcStyleLabel">解读语气</span>
+            <span class="dc-style-hint" id="dcStyleHint">先接住当下感受，再一起把问题拆小。</span>
+          </div>
+          <input type="hidden" id="dcResultStyle" name="resultStyle" value="companion">
+          <div class="dc-style-opts" role="radiogroup" aria-labelledby="dcStyleLabel">
+            <button type="button" class="dc-style-btn on" data-dc-style="companion" role="radio" aria-checked="true">陪伴型</button>
+            <button type="button" class="dc-style-btn" data-dc-style="rigorous" role="radio" aria-checked="false">严谨型</button>
+            <button type="button" class="dc-style-btn" data-dc-style="traditional" role="radio" aria-checked="false">传统型</button>
+            <button type="button" class="dc-style-btn" data-dc-style="advisory" role="radio" aria-checked="false">建议型</button>
+          </div>
+        </div>
+      </div>
+      <div class="dc-switch-row">
+        <button type="button" class="dc-switch" id="dcTrueSolar" role="switch" aria-checked="false" aria-labelledby="dcTrueSolarText"></button>
+        <span class="dc-switch-text" id="dcTrueSolarText">关闭真太阳时（按出生地经度与均时差校正）</span>
+      </div>
+      <p class="dc-err" id="dcError" role="alert"></p>
+      <button class="dc-submit" id="dcSubmit" type="submit">开始推演 <span aria-hidden="true">↗</span></button>
+      <p class="dc-privacy">出生信息仅保存在本机浏览器，不上传、不注册</p>
+    </form>
+  </div>
+</div>
 
 <!-- 沉浸过场 -->
 <section class="screen" id="s-immersion">
@@ -744,6 +943,142 @@
     lines.forEach(function(el,i){setTimeout(function(){el.classList.add('show')},500+i*1250);});
     storyTimer=setTimeout(function(){$('#storyChoices').classList.add('show');},500+lines.length*1250+350);
   });
+
+  /* 首屏「直接推演」快速填表弹窗：填写完毕后跳过过场动画直接进入结果报告页 */
+  var dcModal=$('#directCalcModal'),dcForm=$('#dcForm'),dcErr=$('#dcError');
+  var dcTrigger=$('#btnDirectCalc'),dcReturnFocus=null;
+  var DC_STYLE_HINTS={
+    companion:'先接住当下感受，再一起把问题拆小。',
+    rigorous:'重结构与条理，清晰列出论断依据。',
+    traditional:'贴近古籍命理语境，点明格局与喜忌。',
+    advisory:'聚焦行动建议，给出当下可落地的方向。'
+  };
+  function validDateStr(v){
+    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');
+    if(!m)return false;
+    var y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);
+    if(y<1900||y>2100||mo<1||mo>12||d<1||d>31)return false;
+    var dt=new Date(Date.UTC(y,mo-1,d));
+    return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d;
+  }
+  function openDirectModal(){
+    if(!dcModal)return;
+    bump('direct_calc_open');
+    dcReturnFocus=document.activeElement;
+    if(dcErr)dcErr.textContent='';
+    var kicker=$('#dcGuideKicker');
+    var perspective=$('#personaPerspective');
+    if(kicker&&perspective){
+      var label=(perspective.textContent||'月白').split('·')[0].trim();
+      kicker.textContent=label+' · 快速起盘';
+    }
+    dcModal.hidden=false;
+    dcModal.setAttribute('aria-hidden','false');
+    requestAnimationFrame(function(){
+      dcModal.classList.add('open');
+      var title=$('#dcTitle');
+      if(title)try{title.focus({preventScroll:true});}catch(e){}
+    });
+  }
+  function closeDirectModal(restore){
+    if(!dcModal||dcModal.hidden)return;
+    dcModal.classList.remove('open');
+    dcModal.setAttribute('aria-hidden','true');
+    setTimeout(function(){if(!dcModal.classList.contains('open'))dcModal.hidden=true;},200);
+    if(restore&&dcReturnFocus&&dcReturnFocus.isConnected){
+      try{dcReturnFocus.focus({preventScroll:true});}catch(e){}
+    }
+  }
+  window.__wenCloseDirectModal=closeDirectModal;
+  if(dcTrigger)dcTrigger.addEventListener('click',openDirectModal);
+  if(dcModal){
+    dcModal.querySelectorAll('[data-dc-close]').forEach(function(el){
+      el.addEventListener('click',function(){closeDirectModal(true);});
+    });
+    dcModal.querySelectorAll('[data-dc-gen]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var val=btn.getAttribute('data-dc-gen')||'male';
+        var inp=$('#dcGen');if(inp)inp.value=val;
+        dcModal.querySelectorAll('[data-dc-gen]').forEach(function(b){
+          var on=b===btn;
+          b.classList.toggle('on',on);
+          b.setAttribute('aria-checked',String(on));
+        });
+      });
+    });
+    dcModal.querySelectorAll('[data-dc-style]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var val=btn.getAttribute('data-dc-style')||'companion';
+        var inp=$('#dcResultStyle');if(inp)inp.value=val;
+        var hint=$('#dcStyleHint');if(hint&&DC_STYLE_HINTS[val])hint.textContent=DC_STYLE_HINTS[val];
+        dcModal.querySelectorAll('[data-dc-style]').forEach(function(b){
+          var on=b===btn;
+          b.classList.toggle('on',on);
+          b.setAttribute('aria-checked',String(on));
+        });
+      });
+    });
+    var dcSw=$('#dcTrueSolar'),dcSwText=$('#dcTrueSolarText');
+    if(dcSw){
+      dcSw.addEventListener('click',function(){
+        var on=dcSw.classList.toggle('on');
+        dcSw.setAttribute('aria-checked',String(on));
+        if(dcSwText)dcSwText.textContent=(on?'开启':'关闭')+'真太阳时（按出生地经度与均时差校正）';
+      });
+    }
+  }
+  if(dcForm){
+    dcForm.addEventListener('submit',function(e){
+      e.preventDefault();
+      var bd=($('#dcDate')&&$('#dcDate').value||'').trim();
+      var timeStr=($('#dcTime')&&$('#dcTime').value||'').trim()||'09:00';
+      var cityName=($('#dcCity')&&$('#dcCity').value||'').trim();
+      var gen=($('#dcGen')&&$('#dcGen').value)||'male';
+      var resultStyle=($('#dcResultStyle')&&$('#dcResultStyle').value)||'companion';
+      var useTrueSolar=!!($('#dcTrueSolar')&&$('#dcTrueSolar').classList.contains('on'));
+      if(!validDateStr(bd)){
+        if(dcErr)dcErr.textContent=bd?'请输入 1900–2100 之间的有效公历日期。':'请先选择出生日期，再开始推演。';
+        var df=$('#dcDate');if(df)df.focus();
+        return;
+      }
+      if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeStr)){
+        if(dcErr)dcErr.textContent='请输入有效的出生时间（如 09:00）。';
+        var tf=$('#dcTime');if(tf)tf.focus();
+        return;
+      }
+      if(dcErr)dcErr.textContent='';
+      bump('direct_calc_submit');
+      var payload={
+        v:1,
+        applied:0,
+        direct:true,
+        skipAnim:true,
+        trait:personaKey(),
+        who:'self',
+        bd:bd,
+        timeStr:timeStr,
+        cityName:cityName,
+        gen:gen,
+        name:'',
+        concerns:[],
+        resultStyle:resultStyle,
+        useTrueSolar:useTrueSolar,
+        ts:Date.now()
+      };
+      var serialized=JSON.stringify(payload);
+      try{localStorage.removeItem('wen_load_profile_v1');}catch(err){}
+      try{sessionStorage.removeItem('wen_load_profile_v1');}catch(err){}
+      try{localStorage.setItem('wen_funnel_v1',serialized);}catch(err){}
+      try{sessionStorage.setItem('wen_funnel_v1',serialized);}catch(err){}
+      var shareQuery='';
+      try{
+        var sp=new URLSearchParams(location.search);
+        var sc=sp.get('sharecode');
+        if(sc)shareQuery='?sharecode='+encodeURIComponent(sc);
+      }catch(err){}
+      location.href='./index.html'+shareQuery;
+    });
+  }
   $('#btnSkipStory').addEventListener('click',function(){if(storyTimer)clearTimeout(storyTimer);branchDone=true;if(branchTimer)clearTimeout(branchTimer);startQuiz();});
   var branchTimer=null,branchDone=false;
   var branchBg=null;
@@ -949,9 +1284,18 @@
       gen:A.gen,name:A.name||'',concerns:A.concerns,ts:Date.now()
     };
     /* Do not alter previous data until the visitor actually leaves the flow. */
+    var serialized=JSON.stringify(payload);
     try{localStorage.removeItem('wen_load_profile_v1');}catch(e){}
-    try{localStorage.setItem('wen_funnel_v1',JSON.stringify(payload));}catch(e){}
-    location.href='./index.html';
+    try{sessionStorage.removeItem('wen_load_profile_v1');}catch(e){}
+    try{localStorage.setItem('wen_funnel_v1',serialized);}catch(e){}
+    try{sessionStorage.setItem('wen_funnel_v1',serialized);}catch(e){}
+    var shareQuery='';
+    try{
+      var sp=new URLSearchParams(location.search);
+      var sc=sp.get('sharecode');
+      if(sc)shareQuery='?sharecode='+encodeURIComponent(sc);
+    }catch(e){}
+    location.href='./index.html'+shareQuery;
   }
   function finish(){
     if(finished)return; finished=true; /* 最后一题双击不能提交两次 */
@@ -1016,8 +1360,16 @@ function fmRender(){
       fm$('#fmProfiles').innerHTML=list.slice(0,8).map(function(p){return fmCard(p,(p.bd||'')+' · '+(p.gen==='female'?'女':'男'));}).join('');
       document.querySelectorAll('.fm-card').forEach(function(el){
         el.addEventListener('click',function(){
-          try{ localStorage.setItem('wen_load_profile_v1',el.getAttribute('data-pid')); }catch(e){}
-          location.href='./index.html';
+          var pid=el.getAttribute('data-pid');
+          try{ localStorage.setItem('wen_load_profile_v1',pid); }catch(e){}
+          try{ sessionStorage.setItem('wen_load_profile_v1',pid); }catch(e){}
+          var shareQuery='';
+          try{
+            var sp=new URLSearchParams(location.search);
+            var sc=sp.get('sharecode');
+            if(sc)shareQuery='?sharecode='+encodeURIComponent(sc);
+          }catch(e){}
+          location.href='./index.html'+shareQuery;
         });
       });
     };
@@ -1342,6 +1694,8 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
+  var dc=document.getElementById('directCalcModal');
+  if(dc&&!dc.hidden&&dc.classList.contains('open')){e.preventDefault();window.__wenCloseDirectModal?.(true);return;}
   if(!personaOptions.hidden){e.preventDefault();fmSetPersonaOpen(false,true);return;}
   var panel=document.querySelector('#fmPanels .modal.open');
   if(panel){e.preventDefault();panel.classList.remove('open');panel.setAttribute('aria-hidden','true');

@@ -7,18 +7,22 @@
    避免和既有主题层互相打架。
    ============================================================ */
 
-/* ---------- 1. 顶栏：命理页的「命盘 / 运势 / 关系」 ---------- */
-#page2 .east-mode-group {
+/* ---------- 1. 顶栏：命理页「命盘 / 运势 / 关系」与星相页「本命 / 运程 / 灵数」 ---------- */
+#page2 .east-mode-group,
+#page2 .astro-mode-group {
   min-height: 40px;
   margin-inline: auto;
 }
-#page2 .east-mode-group[hidden] { display: none !important; }
-#page2 .east-mode-group .mode-top-switch {
+#page2 .east-mode-group[hidden],
+#page2 .astro-mode-group[hidden] { display: none !important; }
+#page2 .east-mode-group .mode-top-switch,
+#page2 .astro-mode-group .mode-top-switch {
   min-width: 64px;
   letter-spacing: .06em;
 }
 @media (max-width: 420px) {
-  #page2 .east-mode-group .mode-top-switch { min-width: 52px; padding-inline: 12px !important; }
+  #page2 .east-mode-group .mode-top-switch,
+  #page2 .astro-mode-group .mode-top-switch { min-width: 52px; padding-inline: 12px !important; }
 }
 
 /* 分区一级标题（仅星相页 intro 使用；报告 / 命理由顶栏身份行承担） */
@@ -506,9 +510,10 @@ body.wen-page #aiSheet .ai-conn-bar { margin: 2px 0 0 !important; padding: 4px 0
   }
   #page2 .p2-top .p2-menu-close { width: 44px !important; height: 44px !important; }
 
-  /* 命理顶部分段：命盘 / 运势 / 关系 */
+  /* 命理 / 星相顶部分段切换 */
   #page2 .mode-top-switch,
-  #eastModeGroup .mode-top-switch {
+  #eastModeGroup .mode-top-switch,
+  #astroModeGroup .mode-top-switch {
     min-height: 44px !important;
     padding-block: 0;
   }
@@ -518,7 +523,9 @@ body.wen-page #aiSheet .ai-conn-bar { margin: 2px 0 0 !important; padding: 4px 0
   #page2 .report-summary-card { min-height: 44px !important; }
 
   /* 星相页内部分段与 3D 复位 */
-  #page2 .wastro-tab { min-height: 44px !important; }
+  #page2 .wastro-tab,
+  #page2 .whoro-tab,
+  #page2 .wnum-tab { min-height: 44px !important; }
   #page2 .w3d-reset { width: 44px !important; height: 44px !important; }
 
   /* 命理速读卡的跳转 chips */
