@@ -125,5 +125,28 @@ ok(funnelHtml.includes('flowLocked') && funnelHtml.includes('personaKey()'), '�
 ok(worker.includes("BASE + 'funnel.html'"), '漏斗页纳入离线缓存');
 ok(/^\.\/funnel\.html(?:\?sharecode=[A-Za-z0-9_-]+)?$/.test(manifest.start_url) && manifest.scope === './', 'PWA 安装后也从唯一入口启动');
 
+/* ---- 8. 预告页关闭：焦点必须交还，关闭态抽屉不得留在 Tab 序列 ---- */
+// 这条曾经真的坏过：close() 只移除覆盖层，焦点留在 <body>，
+// 下一次 Tab 从文档开头遍历，用户看到的是侧边抽屉里的按钮。
+ok(/const returnFocus = document\.activeElement/.test(teaserJs),
+  '预告页打开时记录原焦点');
+ok(/focusSafely\(returnFocus\)/.test(teaserJs) && /getElementById\('p2MenuBtn'\)/.test(teaserJs),
+  '预告页关闭时把焦点交还给原元素，兜底落到报告页菜单键');
+ok(!/const close = \(\) => \{\s*try \{ videoEl\?\.pause/.test('') &&
+   teaserJs.indexOf('root.remove()') < teaserJs.indexOf('focusSafely(returnFocus)'),
+  '焦点还原发生在覆盖层移除之后（否则 focus 会被丢弃）');
+ok(/page2\.setAttribute\('inert'/.test(teaserJs) && /page2\.removeAttribute\('inert'\)/.test(teaserJs),
+  '预告打开期间报告页 inert，关闭后恢复');
+ok(/id="p2MenuDrawer"[^>]*\binert\b/.test(html), '结果页侧菜单默认 inert（关闭态不进 Tab 序列）');
+ok(/dw\.inert=!open/.test(mainJs), '开关结果页侧菜单时同步 inert 与 aria-hidden');
+
+/* 浏览器回归脚本的选择器必须与现役结构一致，不能再引用已删除的类名。 */
+const handoffJs = await read('tools/test-funnel-report-handoff.mjs');
+for (const dead of ['ft-cta', 'ft-kicker', 'ft-close']) {
+  ok(!handoffJs.includes(dead), `交接回归不再引用已删除的 .${dead} 选择器`);
+}
+ok(handoffJs.includes('.funnel-teaser-cta') && handoffJs.includes('.ft-skip-top'),
+  '交接回归使用现役的主按钮 / 跳过选择器');
+
 console.log(`\n验证结果: ${pass} 通过 / 0 失败`);
 console.log('✓ 入口交互状态机与漏斗交接全部一致');
