@@ -176,4 +176,14 @@ export function initWeather() {
   };
   bind('homeMenuBtn');
   bind('p2MenuBtn');
+  // 首页天气卡同时是穿搭工具入口：点一下就拉天气并打开工具。
+  // 只绑首页这张；报告抽屉里的 p2WxLine 仅作读数，不做跳转。
+  const card = document.getElementById('wxLine');
+  if (card) {
+    const openStyle = () => { window.openStyleTool?.(); };
+    card.addEventListener('click', openStyle);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStyle(); }
+    });
+  }
 }

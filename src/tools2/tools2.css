@@ -59,6 +59,13 @@
   --tw-gray:#8a8a82;
 }
 
+/* —— 按需加载占位：工具模块还没到之前只显示这一行，避免空白弹窗 —— */
+.tw-loading {
+  padding: 56px 20px; text-align: center;
+  font-size:calc(13px * var(--font-scale, 1)); letter-spacing: .08em;
+  color: var(--tw-ink-3);
+}
+
 /* —— 覆盖弹窗容器 —— */
 .tool-modal.open { --tw-side: 22px; } /* 弹窗左右内边距，供背景图层贴边 */
 .tool-modal.open .tool-sheet {

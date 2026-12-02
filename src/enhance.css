@@ -992,7 +992,12 @@ body.report-active .home-menu-drawer{display:none}
 .wx-card{
   margin:6px 4px 0;
   position:relative;
+  /* 天气卡同时是「今日穿搭与工位」的入口，补上可点与键盘可达的反馈。 */
+  cursor:pointer; border-radius:14px;
+  transition:background .18s ease, box-shadow .18s ease;
 }
+.wx-card:hover{background:var(--c-surface-2)}
+.wx-card:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
 .wx-card-inner{
   display:flex; align-items:center; gap:14px;
   padding:14px 16px;

@@ -729,7 +729,7 @@ await safe('H', async () => {
   for (const f of faqs) { if (!f?.id || !f?.q || !f?.anchor) { bad++; samples.push(`faq ${f?.id} 字段缺失`); } }
   stat(sec, 'H4b', { n: terms.length + faqs.length, bad, samples, unit: `条(terms=${terms.length} faqs=${faqs.length})` });
   check(sec, 'H4c', new Set(faqs.map((f) => f.id)).size === faqs.length && new Set(terms.map((t) => t.t)).size === terms.length, 'KB id/词条唯一');
-  // 答题册：现役实现在 tools2/life-tools.js，句库不再单列文件。
+  // 答题册：现役实现在 tools2/answerbook.js（由 tools2/index.js 直接调用），句库不再单列文件。
 });
 
 /* ============================================================

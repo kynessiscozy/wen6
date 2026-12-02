@@ -9,7 +9,7 @@ import {
   APP_CACHE_VERSION,
 } from '../src/ui/entry-personas.js';
 import { HOME_THEMES } from '../src/ui/home-theme.js';
-import { buildGuidePerspective } from '../src/ui/guide-perspective.js';
+import { GUIDE_ROUTES } from '../src/ui/guide-route.js';
 import { PRODUCT } from '../src/product-copy.js';
 
 const root = new URL('../', import.meta.url);
@@ -43,17 +43,17 @@ for (const [key, [name, title, focus, theme]] of Object.entries(expected)) {
   assert.equal(FUNNEL_PERSONAS[key].title, title);
   assert.equal(FUNNEL_PERSONAS[key].focus, focus);
   assert.equal(themeForPersona(key), theme, `${key} 映射到正确的报告主题`);
-  const perspective = buildGuidePerspective(theme);
-  assert.equal(perspective.name, name);
-  assert.equal(perspective.title, title);
-  assert.equal(perspective.focus, focus);
-  assert.equal(perspective.prompt, guide.prompt, `${key} 报告提示与唯一数据源一致`);
+  // 报告阅读路线取自 guide-route.js（唯一数据源）：头衔、路线与入口文案都要对得上。
+  const route = GUIDE_ROUTES[theme];
+  assert.ok(route, `${key} 在 guide-route.js 里登记了阅读路线`);
+  assert.equal(HOME_THEMES[theme].guide.title, route.title);
+  assert.ok(route.steps.length >= 3 && route.ctaLabel, `${key} 路线步骤与入口文案完整`);
   assert.ok(HOME_THEMES[theme].guide && HOME_THEMES[theme].guide.name === name,
     `${key} 主应用主题登记了同一位引路人`);
 }
 console.log(`  ✓ 六位的头衔 / 专长 / 报告视角 / 主题映射全部对齐（${pass} 项累计）`);
 ok(DEFAULT_PERSONA === 'moonfox', '默认引路人仍是全能推演的月白');
-ok(buildGuidePerspective('leizi') === null && buildGuidePerspective('unknown') === null,
+ok(!GUIDE_ROUTES.leizi && !HOME_THEMES.leizi,
   '雷兹等旧角色已退出 V6.1 引路人阵容');
 
 /* ---- 2. 跨页配色逐值对齐 ---- */

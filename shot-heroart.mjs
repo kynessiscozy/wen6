@@ -12,7 +12,7 @@ await page.evaluateOnNewDocument(() => {
   }));
 });
 await page.goto('http://localhost:8815/index.html', { waitUntil: 'networkidle0', timeout: 60000 });
-await page.waitForSelector('#s-ming .guide-perspective', { timeout: 45000 });
+await page.waitForSelector('#s-ming .rep-cover', { timeout: 45000 });
 await new Promise(r => setTimeout(r, 1000));
 const cta = await page.$('#funnelTeaser .ft-cta');
 if (cta) { await cta.click(); await new Promise(r => setTimeout(r, 1500)); }
