@@ -3,26 +3,37 @@ import { readFile } from 'node:fs/promises';
 import puppeteer from 'puppeteer';
 
 // These formerly visible green-screen fringes lie in warm-colored hair and
-// costume details. Limit checks to those regions; jade and foxfire are meant
-// to retain their own green/blue colors.
+// costume details. Regions are fractions of each portrait's own size, so the
+// same check covers the square cinema3d portraits and the taller full-body
+// sheets the guides use today. Jade and foxfire are meant to keep their own
+// green/blue colors, so only near-transparent edges are counted.
 const regions = {
-  rongrong: [250, 100, 600, 380, 100],
-  luye: [200, 0, 550, 240, 200],
-  diyan: [275, 0, 570, 230, 200],
-  zhiya: [200, 200, 500, 410, 200],
+  rongrong: ['rongrong-cinema3d.webp', 0.295, 0.079, 0.708, 0.301, 100],
+  luye: ['luye-fullbody.webp', 0.236, 0.000, 0.649, 0.190, 200],
+  zhiya: ['zhiya-cinema3d.webp', 0.236, 0.158, 0.590, 0.324, 200],
+  diyan: ['diyan-v61.webp', 0.324, 0.000, 0.672, 0.182, 60],
 };
+// Solid costume detail that must survive any future cut-out work.
+const colors = [
+  ['yuchen', 645, 579, [28, 70, 54, 254]],
+  ['moonfox', 744, 627, [62, 79, 105, 254]],
+];
+const read = file => readFile(new URL(`../public/art/${file}`, import.meta.url)).then(data => data.toString('base64'));
+
 const browser = await puppeteer.launch({headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox']});
 try {
   const page = await browser.newPage();
-  for (const [id, [left, top, right, bottom, limit]] of Object.entries(regions)) {
-    const data = (await readFile(new URL(`../public/art/${id}-cinema3d.webp`, import.meta.url))).toString('base64');
+  for (const [id, [file, left, top, right, bottom, limit]] of Object.entries(regions)) {
+    const data = await read(file);
     const count = await page.evaluate(async ({data, left, top, right, bottom}) => {
       const image = new Image(); image.src = `data:image/webp;base64,${data}`; await image.decode();
       const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
       const ctx = canvas.getContext('2d', {willReadFrequently: true}); ctx.drawImage(image, 0, 0);
       const {data: pixels} = ctx.getImageData(0, 0, canvas.width, canvas.height); let count = 0;
       const alpha = (x,y) => x < 0 || y < 0 || x >= canvas.width || y >= canvas.height ? 0 : pixels[(y*canvas.width+x)*4+3];
-      for (let y=top; y<bottom; y++) for (let x=left; x<right; x++) {
+      const x0 = Math.round(left * canvas.width), x1 = Math.round(right * canvas.width);
+      const y0 = Math.round(top * canvas.height), y1 = Math.round(bottom * canvas.height);
+      for (let y=y0; y<y1; y++) for (let x=x0; x<x1; x++) {
         const i = (y*canvas.width+x)*4, r=pixels[i], g=pixels[i+1], b=pixels[i+2];
         if (pixels[i+3] <= 128 || g <= r*.85+3 || g <= b*1.5 || g <= 50) continue;
         let nearTransparent = false;
@@ -33,8 +44,8 @@ try {
     }, {data, left, top, right, bottom});
     assert.ok(count < limit, `${id}: 边缘残留过多绿幕色 (${count})`);
   }
-  for (const [id, x, y, expected] of [['yuchen',450,580,[58,76,51,255]], ['moonfox',490,470,[27,47,77,255]]]) {
-    const data = (await readFile(new URL(`../public/art/${id}-cinema3d.webp`, import.meta.url))).toString('base64');
+  for (const [id, x, y, expected] of colors) {
+    const data = await read(`${id}-v61.webp`);
     const pixel = await page.evaluate(async ({data,x,y}) => {
       const image = new Image(); image.src = `data:image/webp;base64,${data}`; await image.decode();
       const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;

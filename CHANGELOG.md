@@ -6,6 +6,16 @@
 
 ## [Unreleased] - 2026-11-12 · V6.1 引路人革新 / 首屏内容流 / 按钮元素化 / 卡片合并 / 结果页排版修正
 
+### 清理（无引用媒体资源）
+
+- **删除 94 个零引用素材 / 4.5 MB**（`public/art/`）：全部是被 V6.1 换代淘汰的角色立绘及其眨眼 / 口型变体——`diyan-cinema3d*`、`earthfire-sovereign*`、`luye*`（含 `luye-3d*`、`luye-cinema3d*`、`luye.webp`）、`moonfox-cinema3d*`、`moon-fox-reimagined*`、`muse-cinema3d*`、`qinglan-renewed*`、`rongrong-{avatar,blink,speak}`、`suyan*`、`wenwen-reimagined*`、`xingling*` 旧版、`xingluo-cinema3d*`、`yuchen-cinema3d*`、`yuchen-empress*`、`zhiya*` 旧版，以及无人使用的 `group-{life,money,play}.svg`。现役立绘以 `src/character/characters.data.js` 为准；判据是「全仓（含源码 / 样式 / HTML / 工具 / 文档）零子串命中」，不是「测试没报错」。
+- **`wenwen-reimagined.webp` 同步退场**：它只出现在 `public/sw.js` 的预缓存清单里，没有任何渲染用途。删掉文件与清单条目后，缓存升级回归（`tools/test-service-worker-upgrade.mjs`）改用它本来就该用的真实素材 `muse-lord.webp`，测试语义不变。
+- **`APP_CACHE_VERSION` `v90 → v91`**：预缓存清单少了一项、素材也有删除，旧缓存需要换新（`src/ui/entry-personas.js` ↔ `public/sw.js` ↔ 三处测试断言）。
+- **`tools/gen-tool-art.mjs` 不再 `rmSync` 整个 `public/art`**：它只生成 12 张工具底纹 SVG，却会把全部角色立绘与场景一起删掉，重新跑一次就等于毁站。改为逐文件比对后覆盖（`--force` 可强制重写），并去掉已无人引用的三张分组底纹。
+- **`tools/test-portrait-edges.mjs` 跟上现役素材**：原本用模板拼 `art/${id}-cinema3d.webp`，命中被删的旧图。改为显式素材表（绒绒 / 纸鸢仍用 cinema3d，陆野改用 `luye-fullbody.webp`），区域换算成图片自身比例的分数坐标，绿幕边缘阈值按实测收紧；玉宸 / 月白的玉色与狐火取色点也换成新立绘上的实心像素（偏差 ≤ 6 才算通过）。
+- **验证**：`npm run build`、`test:unit`、`test-build-integrity`、`audit:global`（15/0）、`audit:deep`（75 PASS / 5 INFO / 2 WARN / 0 FAIL）、`check:copy` 与 13 个非 Puppeteer 回归脚本全绿；源码 / 样式 / HTML / `sw.js` 里的 243 处 `art/` 引用对新文件逐一核对，缺失 0。
+- **结果**：`public/art` 从 233 个文件 / 104 MB 降到 139 个 / 99 MB，留下的都是当前真在用的素材。
+
 ### 变更（结果页重构：DOCK 五入口 · 报告 / 命理 / WEN / 星相 / 工具）
 
 ### 变更（报告页推翻重做：一页只讲一件事）

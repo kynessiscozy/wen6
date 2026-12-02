@@ -33,7 +33,7 @@ const server = createServer((incoming, outgoing) => {
     outgoing.end(source);
     return;
   }
-  if ((phase === 'fault' && (pathname === '/' || pathname === '/index.html')) || (failOneArtwork && pathname === '/art/wenwen-reimagined.webp')) {
+  if ((phase === 'fault' && (pathname === '/' || pathname === '/index.html')) || (failOneArtwork && pathname === '/art/wenwen-lantern.webp')) {
     outgoing.writeHead(503, { 'Cache-Control': 'no-store' });
     outgoing.end('temporarily unavailable');
     return;
@@ -79,7 +79,7 @@ try {
     await legacy.put('/src/character-theme.css', new Response('body { --stale-test: 1; }', {
       headers: { 'Content-Type': 'text/css', 'X-Stale-Test': 'yes' },
     }));
-    await legacy.put('/art/wenwen-reimagined.webp', await fetch('/art/wenwen-reimagined.webp'));
+    await legacy.put('/art/wenwen-lantern.webp', await fetch('/art/wenwen-lantern.webp'));
     await caches.open('unrelated-app-cache');
   }, homeModule);
 
@@ -112,7 +112,7 @@ try {
   assert.ok(navigations >= 3, '新 worker 接管后应自动重载选择页面');
   assert.equal(await page.evaluate(async () => (await caches.keys()).includes('unrelated-app-cache')), true, '不能删除其他应用的缓存');
   const preservedArt = await page.evaluate(async name => {
-    const image = await (await caches.open(name)).match('/art/wenwen-reimagined.webp');
+    const image = await (await caches.open(name)).match('/art/wenwen-lantern.webp');
     return image && (await image.arrayBuffer()).byteLength;
   }, cacheName);
   assert.ok(preservedArt > 10000, '非关键素材下载失败时应沿用旧离线副本');
@@ -137,7 +137,7 @@ try {
   assert.equal(await page.$eval('#traitSelection', element => getComputedStyle(element).position), 'fixed');
   console.log('✓ 开发预览不复用缓存中的旧模块和样式');
 
-  const art = '/art/wenwen-reimagined.webp';
+  const art = '/art/wenwen-lantern.webp';
   await page.evaluate(async ({ name, url }) => {
     const cache = await caches.open(name);
     await cache.put(url, new Response('stale', { headers: { 'Content-Type': 'image/webp' } }));

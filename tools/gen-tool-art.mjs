@@ -142,22 +142,26 @@ const ART = {
   'relation': venn({}) + wave({ amp: 10, y: 40, lines: 3, gap: 7, op: 0.09 }),
 };
 
-/* 分组底纹（磁贴按 data-group 使用） */
-ART['group-money']    = wave({ amp: 22, y: 130, lines: 6, gap: 9, op: 0.12 });
-ART['group-life']     = stripes({ n: 10, op: 0.08 });
+/* 分组底纹：只有关系组在 00-base.css 里真用，其余分组底纹无人引用已删。 */
 ART['group-relation'] = venn({ cx: 290, cy: 110, r: 54, d: 40, op: 0.11 });
-ART['group-play']     = dots({ cols: 12, rows: 6, r: 2.2, op: 0.1 });
 
 const outDir = path.resolve('public/art');
-fs.rmSync(outDir, { recursive: true, force: true });
+/* 这个脚本只生成上面那几张工具底纹 SVG，而 public/art 还装着全部角色立绘与场景，
+   因此不再 rmSync 整个目录，只覆盖自己生成的那几个文件。 */
 fs.mkdirSync(outDir, { recursive: true });
 
-let total = 0;
+const FORCE = process.argv.includes('--force');
+let total = 0, written = 0;
 for (const [name, inner] of Object.entries(ART)) {
   const svg = wrap(inner);
   const file = path.join(outDir, `${name}.svg`);
-  fs.writeFileSync(file, svg);
-  total += Buffer.byteLength(svg);
-  console.log(`${name.padEnd(16)} ${(Buffer.byteLength(svg) / 1024).toFixed(1)}KB`);
+  const next = Buffer.from(svg);
+  // 内容一致就不重写，避免无意义的改动噪声。
+  const same = fs.existsSync(file) && fs.readFileSync(file).equals(next);
+  if (!same || FORCE) {
+    fs.writeFileSync(file, next);
+    written++; console.log(`${name.padEnd(16)} ${(next.length / 1024).toFixed(1)}KB`);
+  }
+  total += next.length;
 }
-console.log(`\n合计 ${(total / 1024).toFixed(1)}KB（原 WEBP 208KB）`);
+console.log(`\n共 ${Object.keys(ART).length} 张，${written} 张有变更，合计 ${(total / 1024).toFixed(1)}KB`);
