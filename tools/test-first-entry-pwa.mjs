@@ -5,8 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import puppeteer from 'puppeteer';
 import { HOME_THEMES } from '../src/ui/home-theme.js';
-import { themeForPersona } from '../src/ui/entry-personas.js';
-import { buildGuidePerspective } from '../src/ui/guide-perspective.js';
+import { themeForPersona, GUIDE_V61 } from '../src/ui/entry-personas.js';
 
 const root = resolve('dist');
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
@@ -57,7 +56,7 @@ try {
     await page.click('#personaToggle');
     await page.click(`#personaOptions [data-persona="${key}"]`);
     assert.equal(await page.$eval('#personaLabel', el => el.textContent), name);
-    assert.equal(await page.$eval('#personaPerspective', el => el.textContent), name + ' · ' + buildGuidePerspective(themeForPersona(key)).focus);
+    assert.equal(await page.$eval('#personaPerspective', el => el.textContent), name + ' · ' + GUIDE_V61[key].focus);
     assert.equal(await page.$eval('#entryVideo', el => el.getAttribute('aria-label')), name);
     assert.equal(await page.$eval('#qwhoName', el => el.textContent), name + ' 问');
     assert.ok((await page.$eval('#ltext', el => el.textContent)).startsWith(name));
@@ -189,9 +188,9 @@ try {
   assert.ok(await page.$eval('#characterResultHero [data-report-value="day-master"]', el => el.textContent.trim()));
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('wen_funnel_v1')).trait), 'moonfox');
   assert.equal(await page.$eval('html', el => el.dataset.homeTheme), 'moonfox');
-  assert.equal(await page.$eval('.guide-perspective-title', el => el.textContent), '全能推演');
-  assert.ok((await page.$eval('.guide-perspective-facts.sys-eastern', el => el.textContent)).includes('日柱'));
-  assert.ok((await page.$eval('.guide-perspective-note', el => el.textContent)).includes('不改变排盘或评分'));
+  // 引路人阅读路线当前挂在报告封面与「先读哪几章」列表上，不再有独立视角卡。
+  assert.equal(await page.$eval('.rep-guide-role', el => el.textContent.trim()), '东方八字大师');
+  assert.ok((await page.$$('.rep-chapter-row')).length >= 3, '报告给出至少三步阅读路线');
   assert.deepEqual(errors, []);
   console.log('✓ 离线从漏斗问卷交接到真实报告');
   await context.close();

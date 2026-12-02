@@ -22,6 +22,7 @@ import {
   buildWesternContext,
 } from '../ai/smart-answer.js';
 import { generateAnswerFallback } from '../ai/fallback.js';
+import { filterAiResponse } from '../ai/filter.js';
 import { getCtx } from '../state/context.js';
 import { loadMasterPortraits, masterAvatarMarkup } from '../character/chat-master.js';
 import { renderRouteButtons } from '../render/ai.js';
@@ -516,7 +517,9 @@ export async function doAsk(question, { skipLocalMatch = false } = {}) {
       : String(result?.text || fullText || '').trim();
 
     if (finalText) {
-      if (contentEl) contentEl.innerHTML = escWithBreaks(finalText);
+      // 合规兜底：命中的吉凶断言打码并追加提示，渲染层不再直接吃原始文本。
+      const { html } = filterAiResponse(finalText, escWithBreaks(finalText));
+      if (contentEl) contentEl.innerHTML = html;
       history.push({ role: 'user', content: q });
       history.push({ role: 'assistant', content: finalText });
       if (history.length > 20) history.splice(0, history.length - 20);

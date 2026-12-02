@@ -259,6 +259,7 @@ export function showFunnelTeaserIfNeeded({ handoffTs = 0, force = false } = {}) 
     try { videoEl?.pause?.(); } catch { /* ignore */ }
     root.remove();
     window.removeEventListener('keydown', onKey);
+    window.__wenFlow?.onTeaserClosed?.();
   };
 
   const onKey = (e) => {
@@ -294,6 +295,7 @@ export function showFunnelTeaserIfNeeded({ handoffTs = 0, force = false } = {}) 
 
   window.addEventListener('keydown', onKey);
   document.body.appendChild(root);
+  window.__wenFlow?.onTeaserOpen?.();
   focusSafely(root.querySelector('[data-teaser-primary]'));
   return root;
 }

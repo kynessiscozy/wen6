@@ -1,10 +1,10 @@
 /* ============================================================
    tools-catalog.js · 工具中心结构化目录与磨砂玻璃 3D 轮播渲染
    ------------------------------------------------------------
-   精简整合后的 13 款工具矩阵：
+   精简整合后的 14 款工具矩阵：
      - 🏛️ 西方大师专栏 (western): 星座助手、塔罗大师、人格大师
      - 💼 财富与事业 (money): 事业大师（转行副业+职场风控）
-     - 🧭 日常决策 (life): 择日助手、风水大师、今日日签
+     - 🧭 日常决策 (life): 择日助手、风水大师、穿搭与工位、今日日签
      - 💕 关系与沟通 (relation): 合盘助手、生肖助手
      - 🎲 灵感与娱乐 (play): 答案之书、摇签问卜、起名助手、双色球/大乐透
    ============================================================ */
@@ -89,6 +89,17 @@ export const TOOL_DEFINITIONS = [
     bgColor: 'rgba(92, 141, 98, 0.15)',
     pills: ['自动罗盘定位', '八宅命卦', '九宫飞星'],
     desc: '结合设备指南针与八宅飞星，测算家居办公吉凶方位与调理'
+  },
+  {
+    id: 'style',
+    group: 'life',
+    groupName: '日常决策',
+    name: '穿搭与工位',
+    badge: '五行配色',
+    color: '#8a6d8f',
+    bgColor: 'rgba(138, 109, 143, 0.15)',
+    pills: ['五行配色', '今日穿法', '工位调理'],
+    desc: '把用神五行翻译成主辅点缀配色、今日穿法与工位第一步，并结合实时天气给建议'
   },
   {
     id: 'daily',
@@ -204,7 +215,7 @@ export function renderToolsHubHtml() {
     <div class="tool-hub-visible-head">
       <div class="tool-hub-heading">
         <h2 class="tool-hub-title">命理与生活工具</h2>
-        <p class="tool-hub-subtitle">13 项工具 · 可按分类浏览，也可切换网格</p>
+        <p class="tool-hub-subtitle">14 项工具 · 可按分类浏览，也可切换网格</p>
       </div>
       <div class="tool-hub-controls">
         <button type="button" class="tool-ctrl-btn active" id="toolRingPlayBtn" onclick="window._tools3DRing && window._tools3DRing.toggleAutoPlay()" title="暂停自动轮播" aria-label="暂停自动轮播" aria-pressed="true">⟳ 自动轮播</button>

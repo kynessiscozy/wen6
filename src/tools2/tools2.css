@@ -59,9 +59,12 @@
   --tw-gray:#8a8a82;
 }
 
-/* 深色底：各工具专属强调色提亮，保证可读性 */
-
-[data-theme="dark"] .tw-tool-career    { --tw-accent: #6fb3c4; }
+/* —— 按需加载占位：工具模块还没到之前只显示这一行，避免空白弹窗 —— */
+.tw-loading {
+  padding: 56px 20px; text-align: center;
+  font-size:calc(13px * var(--font-scale, 1)); letter-spacing: .08em;
+  color: var(--tw-ink-3);
+}
 
 /* —— 覆盖弹窗容器 —— */
 .tool-modal.open { --tw-side: 22px; } /* 弹窗左右内边距，供背景图层贴边 */
@@ -197,17 +200,6 @@
 .tw-fu-send { flex-shrink: 0; padding: 10px 18px; }
 .tw-fu-send[disabled] { opacity: .5; }
 
-/* —— 历史记录 —— */
-.tw-history { margin: 26px 0 4px; padding-top: 18px; border-top: 1px solid var(--tw-line); }
-.tw-history-tt { font-size:calc(11px * var(--font-scale, 1)); letter-spacing: .22em; color: var(--tw-ink-3); margin-bottom: 10px; font-weight: 700; }
-.tw-history-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.tw-history-chip {
-  padding: 7px 14px; font-size:calc(12px * var(--font-scale, 1)); color: var(--tw-ink-2);
-  border: 1px solid var(--tw-line-2); background: var(--tw-card);
-  border-radius: var(--tw-r-sm); cursor: pointer; transition: all .15s;
-}
-.tw-history-chip:hover { border-color: var(--tw-ink); color: var(--tw-ink); }
-
 /* —— 表单控件 —— */
 .tw-field { margin-bottom: 18px; }
 .tw-field label {
@@ -245,9 +237,6 @@
   padding: 10px 16px; color: var(--tw-ink-3);
 }
 .tw-tabs-underline .tw-tab.active { color: var(--tw-ink); border-bottom-color: var(--tw-ink); background: transparent; }
-
-/* —— 结果区块 —— */
-.tw-result { margin-top: 26px; animation: twFadeUp .34s ease both; }
 @keyframes twFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 .tw-kicker {
@@ -273,23 +262,6 @@
   border: 1px solid var(--tw-line-2); background: var(--tw-card);
 }
 .tw-tag.hl { color: var(--tw-accent); border-color: var(--tw-accent); }
-
-/* 出错兜底 */
-.tw-error { padding: 40px; text-align: center; color: var(--tw-ink-3); font-size:calc(14px * var(--font-scale, 1)); }
-
-/* ============================================================
-   01 wealth · 现金流罗盘
-   ============================================================ */
-
-.tw-w-slider-head .val { font-family: var(--tw-serif); font-size:calc(20px * var(--font-scale, 1)); font-weight: 800; color: var(--tw-ink); }
-.tw-w-slider-head .val small { font-size:calc(11px * var(--font-scale, 1)); color: var(--tw-ink-3); font-weight: 600; }
-
-.tw-w-verdict .big { font-family: var(--tw-serif); font-size:calc(26px * var(--font-scale, 1)); font-weight: 800; color: var(--tw-ink); margin-bottom: 6px; }
-
-/* ============================================================
-   02 career · 准备度坐标
-   ============================================================ */
-.tw-tool-career { --tw-accent: #3f6f8f; }
 .tw-c-quad {
   position: relative; margin: 8px 0 4px; padding-top: 8px;
   border: 1px solid var(--tw-line-2); background: var(--tw-card);
@@ -365,17 +337,6 @@
 .tw-s-swatch .tag { position: absolute; left: 8px; bottom: 6px; font-size:calc(9.5px * var(--font-scale, 1)); letter-spacing: .16em; color: #fff; font-weight: 700; padding: 2px 7px; background: rgba(0,0,0,.28); }
 .tw-s-swatch .desc { padding: 9px 11px; font-size:calc(12px * var(--font-scale, 1)); color: var(--tw-ink-2); }
 .tw-s-swatch .desc b { display: block; font-size:calc(13px * var(--font-scale, 1)); color: var(--tw-ink); margin-bottom: 2px; }
-
-/* ============================================================
-   05 layoff · 风险仪表
-   ============================================================ */
-
-.tw-l-gauge .ring { position: relative; width: 128px; height: 128px; flex-shrink: 0; }
-.tw-l-gauge .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.tw-l-gauge .ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--tw-serif); font-size:calc(34px * var(--font-scale, 1)); font-weight: 800; color: var(--tw-ink); }
-.tw-l-gauge .ring .num small { font-size:calc(9px * var(--font-scale, 1)); color: var(--tw-ink-3); letter-spacing: .2em; }
-
-.tw-l-badge.low { background: var(--tw-g); } .tw-l-badge.mid { background: var(--tw-y); } .tw-l-badge.high { background: var(--tw-r); }
 .tw-l-signal { margin: 14px 0; }
 .tw-l-signal .hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
 .tw-l-signal .hd .lbl { font-size:calc(12.5px * var(--font-scale, 1)); font-weight: 700; color: var(--tw-ink-2); }
@@ -587,15 +548,6 @@
 .tw-r-pillar .k { font-size:calc(9px * var(--font-scale, 1)); color: var(--tw-ink-3); letter-spacing: .12em; margin-bottom: 3px; }
 .tw-r-pillar .g { font-family: var(--tw-serif); font-size:calc(17px * var(--font-scale, 1)); font-weight: 800; color: var(--tw-ink); line-height: 1.25; }
 .tw-r-pillar .z { font-family: var(--tw-serif); font-size:calc(17px * var(--font-scale, 1)); font-weight: 800; color: var(--tw-accent); line-height: 1.25; }
-
-.tw-r-verdict .ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
-.tw-r-verdict .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.tw-r-verdict .ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--tw-serif); font-size:calc(24px * var(--font-scale, 1)); font-weight: 800; color: var(--tw-ink); }
-.tw-r-verdict .ring .num small { font-size:calc(8px * var(--font-scale, 1)); color: var(--tw-ink-3); letter-spacing: .16em; }
-.tw-r-verdict .copy { flex: 1; }
-.tw-r-verdict .copy .lab { font-size:calc(11px * var(--font-scale, 1)); letter-spacing: .2em; color: var(--tw-ink-3); font-weight: 700; margin-bottom: 5px; }
-.tw-r-verdict .copy .lvl { font-family: var(--tw-serif); font-size:calc(19px * var(--font-scale, 1)); font-weight: 800; color: var(--tw-ink); margin-bottom: 4px; }
-.tw-r-verdict .copy .meta { font-size:calc(11.5px * var(--font-scale, 1)); color: var(--tw-ink-3); line-height: 1.7; }
 .tw-r-grp { border: 1px solid var(--tw-line); background: var(--tw-card); margin-bottom: 8px; }
 .tw-r-grp-hd {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -771,25 +723,6 @@
 }
 .tw-result-ops .tw-btn-primary:hover { background: var(--tw-accent); border-color: var(--tw-accent); color: #fff; opacity: .9; }
 .tw-result-ops .tw-btn-ghost { border-radius: var(--tw-r); }
-.tw-back-top {
-  position: fixed; right: 22px; bottom: 96px; z-index: 40;
-  width: 40px; height: 40px; border-radius: 50%;
-  border: 1px solid var(--tw-line-2); background: var(--tw-card);
-  color: var(--tw-ink); font-size:calc(15px * var(--font-scale, 1)); cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0,0,0,.12);
-}
-.tw-back-top:hover { border-color: var(--tw-ink); }
-
-/* ============================================================
-   layoff · 独立圆环（结果页/表单预览通用）
-   ============================================================ */
-
-.tw-l-ring .num {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  font-family: var(--tw-serif); font-weight: 800; color: var(--tw-ink);
-}
-.tw-l-ring .num small { font-size:calc(9px * var(--font-scale, 1)); color: var(--tw-ink-3); letter-spacing: .2em; font-weight: 600; }
 
 /* ============================================================
    lottery · 分隔号
@@ -838,8 +771,6 @@
 .tw-field input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: .55; cursor: pointer; padding: 4px;
 }
-/* 滑块实时数值强调 */
-.tw-w-slider-row:focus-within .tw-w-slider-head .val { color: var(--tw-accent); }
 /* 按钮点击反馈 */
 .tw-btn:active { transform: translateY(1px) scale(.99); }
 /* 字卡悬停提升 */
@@ -895,9 +826,6 @@
   box-shadow: inset -4px -5px 8px rgba(0,0,0,.45), inset 3px 4px 6px rgba(255,255,255,.10), 0 2px 6px rgba(0,0,0,.45);
 }
 [data-theme="dark"] .tw-s-swatch { border-color: var(--tw-line-2); }
-
-/* 深色下历史记录芯片 hover 态 */
-[data-theme="dark"] .tw-history-chip:hover { border-color: var(--tw-ink-2); color: var(--tw-ink); }
 
 /* 焦点可见性（键盘可达性） */
 .tw-content :focus-visible {
@@ -1158,70 +1086,6 @@
 .tool-modal.cal-fullscreen .tw-content { padding-top: 10px; }
 
 /* ============================================================
-   导出 PDF 工具样式
-   ============================================================ */
-.tw-tool-export {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 16px 0;
-}
-.tw-export-status { margin-bottom: 20px; }
-.tw-ok {
-  background: var(--c-surface-2, #f3f1ec);
-  color: #2d7a3f;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.tw-warn {
-  background: var(--c-surface-2, #f3f1ec);
-  color: #c44;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.tw-export-modes {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-.tw-export-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 14px 18px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all .2s;
-}
-.tw-export-btn:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-.tw-export-btn small {
-  font-size: 12px;
-  font-weight: 400;
-  opacity: .7;
-}
-.tw-export-note {
-  font-size: 13px;
-  color: var(--c-text-3, #999);
-  line-height: 1.8;
-  padding-top: 16px;
-  border-top: 1px solid var(--c-border, #e0ddd6);
-}
-.tw-export-note p { margin: 0 0 4px; }
-
-/* 打印样式（由 export.js 动态注入 @media print） */
-.tw-print-header, .tw-print-footer { display: none; }
-
-/* ============================================================
    档案菜单样式
    ============================================================ */
 
@@ -1325,33 +1189,10 @@
 .tw-fs-simple-row .g { color: var(--tw-g); }
 .tw-fs-simple-row .b { color: var(--tw-r); }
 
-.tw-fs-star.good { background: color-mix(in srgb, var(--tw-g) 12%, transparent); border-color: color-mix(in srgb, var(--tw-g) 40%, transparent); }
-.tw-fs-star.good b { color: var(--tw-g); }
-.tw-fs-star.bad { background: color-mix(in srgb, var(--tw-r) 9%, transparent); border-color: color-mix(in srgb, var(--tw-r) 40%, transparent); }
-.tw-fs-star.bad b { color: var(--tw-r); }
-
 /* 综合方位罗盘 */
 .tw-fs-compass { width: 100%; max-width: 320px; margin: 6px auto 8px; }
 .tw-fs-compass-svg { width: 100%; height: auto; display: block; }
 .tw-fs-compass-empty { font-size: 12.5px; color: var(--tw-ink-3); line-height: 1.7; padding: 20px 16px; border: 1px dashed var(--tw-line-2); border-radius: 14px; text-align: center; }
-
-/* ============================================================
-   16 horoscope · 星座大师
-   ============================================================ */
-
-.tw-h-tab.active {
-  background: var(--tw-ink); color: var(--tw-paper); border-color: var(--tw-ink);
-}
-
-/* 三核星盘卡片 */
-
-.tw-h-trio-card.sun { border-top: 3px solid #d97757; }
-.tw-h-trio-card.moon { border-top: 3px solid #6b8ba4; }
-.tw-h-trio-card.asc { border-top: 3px solid #b5838d; }
-.tw-h-trio-card .kicker { font-size: 11px; font-weight: 600; color: var(--tw-ink-3); margin-bottom: 6px; }
-.tw-h-trio-card .symbol { font-size: 32px; line-height: 1; margin: 4px 0; color: var(--tw-ink); }
-.tw-h-trio-card .name { font-size: 16px; font-weight: 700; color: var(--tw-ink); }
-.tw-h-trio-card .tag { font-size: 11px; color: var(--tw-ink-2); margin: 4px 0 6px; }
 
 /* 通用卡片容器 */
 .tw-h-card {
@@ -1364,70 +1205,10 @@
 .tw-h-card-hd b { font-size: 14px; color: var(--tw-ink); }
 .tw-h-card-hd .sub { font-size: 11.5px; color: var(--tw-ink-3); }
 
-/* 四象能量条 */
-
-.tw-h-elem-row .lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--tw-ink-2); margin-bottom: 3px; }
-.tw-h-elem-row .track { height: 7px; border-radius: 99px; background: var(--tw-line-2); overflow: hidden; }
-.tw-h-elem-row .bar { height: 100%; border-radius: 99px; transition: width .5s ease; }
-.tw-h-elem-row .bar.fire { background: #e05a47; }
-.tw-h-elem-row .bar.earth { background: #5c8d62; }
-.tw-h-elem-row .bar.air { background: #d4a34b; }
-.tw-h-elem-row .bar.water { background: #5e7fa2; }
-
-.tw-h-elem-verdict .tag-g { color: var(--tw-g); font-weight: 600; }
-
 /* 标签行与排版 */
 
 .tw-h-prose p { margin: 6px 0; font-size: 13px; line-height: 1.65; color: var(--tw-ink-2); }
 .tw-h-prose b { color: var(--tw-ink); }
-
-/* 六维雷达进度 */
-
-.tw-h-radar-it .k { width: 72px; flex-shrink: 0; color: var(--tw-ink-2); }
-
-.tw-h-radar-it .val { height: 100%; border-radius: 99px; }
-.tw-h-radar-it .v { width: 24px; text-align: right; font-weight: 700; color: var(--tw-ink); font-size: 11.5px; }
-
-/* 运势周期胶囊 */
-
-.tw-h-pill.active { background: var(--tw-accent); color: #fff; border-color: var(--tw-accent); }
-
-/* 运势 Hero 卡片 */
-
-.tw-h-ring-box .ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.tw-h-ring-box .num {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; font-size: 24px; font-weight: 800;
-  font-family: var(--tw-serif); color: var(--tw-ink);
-}
-.tw-h-ring-box .num small { font-size: 9px; font-weight: normal; color: var(--tw-ink-3); margin-top: -2px; }
-
-.tw-h-forecast-hero .info { flex: 1; }
-.tw-h-forecast-hero .kicker { font-size: 10.5px; letter-spacing: 1px; color: var(--tw-accent); font-weight: 700; }
-.tw-h-forecast-hero .title { margin: 2px 0; font-size: 16px; font-weight: 700; color: var(--tw-ink); }
-.tw-h-forecast-hero .sub { font-size: 12px; color: var(--tw-ink-3); margin-bottom: 6px; }
-.tw-h-forecast-hero .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.tw-h-forecast-hero .chip {
-  font-size: 11px; padding: 2px 7px; border-radius: 99px;
-  background: color-mix(in srgb, var(--tw-accent) 10%, transparent); color: var(--tw-ink-2);
-}
-
-/* 运势分项 */
-
-.tw-h-aspect-card .hd { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--tw-ink); margin-bottom: 6px; }
-.tw-h-aspect-card .hd b { color: var(--tw-accent); }
-
-/* 宜忌行 */
-
-.tw-h-yiji-row .col .tag { font-size: 11.5px; font-weight: 700; margin-bottom: 6px; }
-.tw-h-yiji-row .col.yi .tag { color: var(--tw-g); }
-.tw-h-yiji-row .col.ji .tag { color: var(--tw-r); }
-.tw-h-yiji-row .list { display: flex; flex-wrap: wrap; gap: 4px; }
-.tw-h-yiji-row .list span {
-  font-size: 11.5px; padding: 3px 8px; border-radius: 6px;
-}
-.tw-h-yiji-row .col.yi span { background: color-mix(in srgb, var(--tw-g) 12%, transparent); color: var(--tw-g); }
-.tw-h-yiji-row .col.ji span { background: color-mix(in srgb, var(--tw-r) 10%, transparent); color: var(--tw-r); }
 
 /* 星座合盘速配 */
 .tw-h-synastry-picker {

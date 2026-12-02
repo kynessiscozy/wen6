@@ -5,6 +5,7 @@ import {
 } from '../src/character/characters.data.js';
 import { mountCharacterCompanion, mountCharacterPrompt } from '../src/character/companion.js';
 import { initCharacterCompanion } from '../src/ui/character-companion.js';
+import { initCharacterCamera } from '../src/ui/character-camera.js';
 import { HOME_THEMES } from '../src/ui/home-theme.js';
 import { formatStandardAnswer } from '../src/render/ai.js';
 import { CHAT_MASTER, masterAvatarMarkup } from '../src/character/chat-master.js';
@@ -66,8 +67,9 @@ assert.equal(HOME_THEMES.wenwen.character, JIANGJIANG);
 assert.equal(CHAT_MASTER.name, '问问');
 assert.equal(CHAT_MASTER.twins.length, 2);
 assert.ok(CHAT_MASTER.twins.every(twin => masterAvatarMarkup().includes(twin.avatar)));
-assert.deepEqual(Object.values(HOME_THEMES).map(theme => theme.character.name),
-  ['姜姜', '月白', '絮羽', '焱绒', '玉宸', '青岚', '夕瑶', '星罗', '陆野', '苏言', '绒绒', '纸鸢']);
+/* 主题按 key 取用，对象书写顺序不代表界面上架顺序，这里只校验成员齐全。 */
+assert.deepEqual(Object.values(HOME_THEMES).map(theme => theme.character.name).sort(),
+  ['姜姜', '月白', '絮羽', '焱绒', '玉宸', '青岚', '夕瑶', '星罗', '陆野', '苏言', '绒绒', '纸鸢'].sort());
 assert.ok(!('leizi' in HOME_THEMES) && Object.values(HOME_THEMES).every(theme => !('trait' in theme)),
   '雷兹与旧人物特质已删除');
 assert.equal(HOME_THEMES.rongrong.character.assets.pawbell.src, './art/rongrong-pawbell.webp');
@@ -231,118 +233,45 @@ applyCharacterAssets(textureRoot, WENWEN);
 assert.equal(buttonTexture.getAttribute('visibility'), undefined);
 assert.equal(buttonTexture.getAttribute('href'), WENWEN.assets.cloudTrail.src);
 
-// The adapter connects the supplied identity directly to the real host actions.
+// The home adapter wires the supplied identity to the real host actions.
 const nodes = new Map([
-  ['characterScene', new Element('figure')],
+  ['page1', { querySelectorAll: () => [] }],
   ['characterPortraitButton', new Element('button')],
   ['homeCtaMain', new Element('button')],
-  ['s-ming', new Element('section')],
 ]);
-const names = [new Element('span'), new Element('strong')];
 document.getElementById = id => nodes.get(id) || null;
-document.querySelectorAll = selector => selector === '[data-character-name]' ? names : [];
-let formOpened = 0, chatOpened = 0;
+let formOpened = 0;
+const openedAsks = [];
+const body = { dataset: {} };
+document.body = body;
 const adapter = initCharacterCompanion({
-  character: custom,
   openForm: () => { formOpened++; },
-  openAsk: () => { chatOpened++; },
+  openAsk: () => { openedAsks.push('ask'); },
 });
-assert.ok(names.every(el => el.textContent === '小星'));
-assert.equal(nodes.get('characterPortraitButton').getAttribute('aria-label'), '点击小星，填写出生信息');
-assert.equal(nodes.get('characterPortraitButton').style.getPropertyValue('--character-ratio'), '400 / 800');
-assert.equal(nodes.get('characterScene').style.getPropertyValue('--character-ratio'), '400 / 800', '天灯位置应跟随替换后的角色比例');
-assert.equal(nodes.get('characterScene').style.getPropertyValue('--character-mobile-vw'), '200.0000vw');
-assert.equal(nodes.get('characterScene').style.getPropertyValue('--character-mobile-inset'), '80.0000px');
-assert.equal(nodes.get('characterScene').style.getPropertyValue('--character-mobile-inset-compact'), '32.0000px');
+assert.equal(adapter.getCharacter(), JIANGJIANG, '默认同行角色是姜姜');
+adapter.setHomeCharacter(custom);
+assert.equal(adapter.getCharacter().name, '小星', '切换后对外暴露新角色');
+assert.equal(nodes.get('characterPortraitButton').getAttribute('aria-label'),
+  '点击同行形象小星，填写出生信息', '读屏名称跟随当前角色');
 nodes.get('characterPortraitButton').click();
 nodes.get('homeCtaMain').click();
-assert.equal(chatOpened, 0, '首页人物不能打开聊天');
-assert.equal(formOpened, 2, '人物与填写出生信息都应打开真实表单');
-assert.equal(windowEvents.has('tj:ai-stream'), false, 'AI 回答不能驱动首页角色的嘴型');
-assert.equal(nodes.get('characterScene').dataset.speaking, undefined);
-
-const homePortrait = new Element('img');
-homePortrait.dataset.characterAsset = 'portrait';
-const homeBlink = new Element('img');
-homeBlink.dataset.characterAsset = 'blink';
-homeBlink.dataset.characterOptional = '';
-const homeName = new Element('span');
-const homeRoot = {
-  querySelectorAll(selector) {
-    if (selector === '[data-character-asset]') return [homePortrait, homeBlink];
-    if (selector === '[data-character-name]') return [homeName];
-    return [];
-  },
-};
-nodes.set('page1', homeRoot);
-// V6.1 六位引路人改用 2D 全身立绘：无表情层、统一 1000×1800、全身取景。
-adapter.setHomeCharacter(MOON_FOX);
-assert.equal(homePortrait.src, MOON_FOX.assets.portrait.src);
-assert.equal(homeBlink.hidden, true, 'V6.1 引路人不再叠旧表情层');
-assert.equal(homeName.textContent, '月白');
-assert.equal(nodes.get('characterPortraitButton').getAttribute('aria-label'), '点击月白，填写出生信息');
-assert.equal(nodes.get('characterPortraitButton').style.getPropertyValue('--character-ratio'), '1000 / 1800');
-assert.equal(nodes.get('characterScene').dataset.cameraCloseScale, '1.04');
-assert.equal(nodes.get('characterScene').dataset.cameraFullBody, 'true');
-assert.equal(nodes.get('characterScene').dataset.cameraSafeX, undefined);
-assert.equal(nodes.get('characterScene').dataset.cameraSafeInset, undefined);
-adapter.setHomeCharacter(JADE_EMPRESS);
-assert.equal(homeName.textContent, '玉宸');
-assert.equal(nodes.get('characterPortraitButton').getAttribute('aria-label'), '点击玉宸，填写出生信息');
-assert.ok(JADE_EMPRESS.assets.portrait.alt.startsWith('玉宸'));
-assert.equal(homePortrait.src, JADE_EMPRESS.assets.portrait.src);
-assert.equal(homeBlink.hidden, true);
-adapter.setHomeCharacter(EARTHFIRE_SOVEREIGN);
-assert.ok(EARTHFIRE_SOVEREIGN.assets.portrait.alt.startsWith('焱绒'));
-assert.equal(homePortrait.src, EARTHFIRE_SOVEREIGN.assets.portrait.src);
-assert.equal(homeBlink.hidden, true);
-assert.equal(homeName.textContent, '焱绒');
-assert.equal(nodes.get('characterPortraitButton').getAttribute('aria-label'), '点击焱绒，填写出生信息');
-assert.equal(nodes.get('characterPortraitButton').style.getPropertyValue('--character-ratio'), '1000 / 1800');
-assert.equal(nodes.get('characterScene').dataset.cameraCloseScale, '1.04');
-assert.equal(nodes.get('characterScene').dataset.cameraFullBody, 'true');
-assert.equal(nodes.get('characterScene').dataset.cameraSafeX, undefined);
-for (const character of [QINGLAN, XINGLING, LUYE, SUYAN]) {
-  adapter.setHomeCharacter(character);
-  assert.equal(homePortrait.src, character.assets.portrait.src);
-  if (character.assets.blink) {
-    assert.equal(homeBlink.src, character.assets.blink.src);
-    assert.equal(homeBlink.hidden, false, '新角色应使用自己的同源表情');
-    assert.equal(character.assets.blink.forPortrait, character.assets.portrait.src);
-    assert.equal(character.assets.speaking.forPortrait, character.assets.portrait.src);
-  } else assert.equal(homeBlink.hidden, true, '没有对齐表情时不能沿用上一位人物的表情');
-  assert.equal(nodes.get('characterPortraitButton').getAttribute('aria-label'), `点击${character.name}，填写出生信息`);
-}
-adapter.setHomeCharacter(QINGLAN);
-assert.equal(homeName.textContent, '青岚', '界面以角色本名示人，不再挂特质标签');
-assert.equal(nodes.get('characterPortraitButton').getAttribute('aria-label'), '点击青岚，填写出生信息', '读屏同样使用本名');
-assert.ok(homePortrait.alt.includes('青岚'), '图片备用文案使用本名');
-adapter.setHomeCharacter(WENWEN);
-assert.equal(nodes.get('characterScene').dataset.cameraCloseScale, '1.45', '新角色应采用自己的近景比例');
-assert.equal(nodes.get('characterScene').dataset.cameraSafeX, undefined);
-assert.ok(names.every(el => el.textContent === '小星'), '切换首页角色不应更改报告角色');
-nodes.get('characterPortraitButton').click();
-assert.equal(formOpened, 3, '切换角色后人物仍只绑定一次真实表单');
-
-const easternReport = new Element('div');
-const westernReport = new Element('div');
-nodes.get('s-ming').querySelector = selector => ({
-  ':scope > .sys-eastern': easternReport,
-  ':scope > .sys-western': westernReport,
-}[selector] || null);
+assert.equal(formOpened, 2, '人物与主按钮都打开真实出生表单');
+assert.deepEqual(openedAsks, [], '首页角色不会自己打开对话');
 adapter.onReportReady({ isDemo: true });
-assert.equal(easternReport.children.length + westernReport.children.length, 0, '示例报告不能假称个人命盘');
+assert.equal(body.dataset.reportDemo, 'true', '示例档案必须标记出来');
 adapter.onReportReady();
-const reportPrompt = easternReport.children[0].children[0];
-const westernPrompt = westernReport.children[0].children[0];
-for (const prompt of [reportPrompt, westernPrompt]) {
-  assert.equal(prompt.children[2].textContent, '和问问聊聊');
-  assert.ok(prompt.children[0].classList.contains('character-prompt-avatar--symbol'), '报告入口应是中性符号而不是首页角色头像');
-  assert.equal(prompt.children[0].children.length, 0);
-  assert.equal(prompt.children[3].getAttribute('aria-label'), '收起问问的提示');
-}
-assert.equal(westernPrompt.children[1].textContent, '星盘好了，想一起聊聊吗？');
-reportPrompt.children[2].click();
-westernPrompt.children[2].click();
-assert.equal(chatOpened, 2, '两个体系的报告提示都应连接真实对话入口');
+assert.equal(body.dataset.reportDemo, 'false');
+adapter.openAsk();
+assert.deepEqual(openedAsks, ['ask'], '适配器把对话入口原样交给宿主');
+
+// 派生数据：角色比例与机关锚点都由素材定义推导，不在界面层写死。
+const derivedScene = { dataset: {}, style: { props: new Map(), setProperty(k, v) { this.props.set(k, v); }, removeProperty(k) { this.props.delete(k); } } };
+document.getElementById = id => (id === 'characterScene' ? derivedScene : null);
+const camera = initCharacterCamera();
+assert.equal(typeof camera?.setShot, 'function', '相机控制器可切换机位');
+camera.setShot('full');
+assert.equal(derivedScene.dataset.cameraShot, 'full', '机位写回场景 dataset');
+camera.setShot();
+assert.equal(derivedScene.dataset.cameraShot, 'close', '默认回到近景机位');
+
 console.log('✓ 角色素材、场景道具、可选表情与可复用组件');

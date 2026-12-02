@@ -17,10 +17,15 @@
 export const PAYLOAD_KEY = 'wen_funnel_v1';
 export const PROFILE_KEY = 'wen_load_profile_v1';
 
+/* 白名单：?panel= 只允许唤醒这些既有全局入口，其余一律忽略。 */
 export const PANEL_ACTIONS = Object.freeze({
+  form: 'TJOpenForm',
+  calendar: 'openCalendarMode',
+  archive: 'openArchiveModal',
   guide: 'openNoviceGuide',
   about: 'openAboutModal',
   disclaimer: 'openDisclaimerModal',
+  demo: 'calc',
 });
 
 export function isPendingPayload(payload) {

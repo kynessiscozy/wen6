@@ -52,7 +52,7 @@
       if (meta) {
         var bgs = { moonfox: '#090f17', diyan: '#0e0a07', yuchen: '#10140e', xingling: '#1b0d18', xiyao: '#1b0d18', xingluo: '#0a0d20', muse: '#160d1a' };
         var savedPersona = (localStorage.getItem('wen_funnel_persona') || localStorage.getItem('tj_home_theme') || 'moonfox').toLowerCase();
-        meta.setAttribute('content', m === 'light' ? '#f8f7f3' : (bgs[savedPersona] || '#090f17'));
+        meta.setAttribute('content', m === 'light' ? '#faf8f4' : (bgs[savedPersona] || '#090f17'));
       }
     } catch (e) {}
     // A worker from an older visit may still serve cached, incompatible scripts
@@ -342,7 +342,7 @@
     </div>
   </div>
   <!-- 天气模块 -->
-  <div class="wx-card" id="wxLine" style="display:none">
+  <div class="wx-card" id="wxLine" style="display:none" role="button" tabindex="0" aria-label="查看今日穿搭与工位建议">
     <div class="wx-card-inner">
       <div class="wx-icon-box" id="wxIcon"></div>
       <div class="wx-info">
@@ -353,6 +353,7 @@
   </div>
   <!-- 关于问问大师 / 使用指南 / 免责声明：固定在菜单底部 -->
   <div class="home-menu-footer" style="padding:12px 16px;border-top:1px solid var(--c-border);display:flex;flex-direction:column;gap:8px">
+    <button type="button" class="pf-io-btn" style="width:100%;padding:10px;font-size:.82em" onclick="toggleHomeMenu(false);openStyleTool()">今日穿搭与工位</button>
     <button type="button" class="pf-io-btn" style="width:100%;padding:10px;font-size:.82em" onclick="toggleHomeMenu(false);openNoviceGuide()">使用指南</button>
     <button type="button" class="pf-io-btn" style="width:100%;padding:10px;font-size:.82em" onclick="toggleHomeMenu(false);openAboutModal()">关于问问大师</button>
     <button type="button" class="pf-io-btn" style="width:100%;padding:10px;font-size:.82em" onclick="toggleHomeMenu(false);openDisclaimerModal()">免责声明</button>

@@ -95,17 +95,23 @@ ok(mainJs.includes('applyEntryPayload') && mainJs.includes('resolveBirthCity()')
   '自由填写的城市在表单层解析，避免遮罩后被校验错误困住');
 ok(mainJs.includes("document.getElementById('funnelTeaser'))return"), '预告页显示时后台快捷键被隔离');
 
-ok(calcJs.includes('autoAdvance') && calcJs.includes("'tj:calculation-ready'"),
+ok(calcJs.includes('autoAdvance') && calcJs.includes('showResult(') &&
+   mainJs.includes('scene?.showResult(') && mainJs.includes('await scene.wait()'),
   '自动推进只发生在漏斗交接，且结果先展示');
 ok(!calcJs.includes('setInterval'), '演算场景不靠定时器反复点击');
-ok(themeJs.includes('themeForPersona'), '角色主题使用共享映射表');
+ok(themeJs.includes('export const PAGE_BG') && themeJs.includes('PAGE_BG[theme.id]'),
+  '页面底色 / 浏览器外观色收在一张表里');
 
-ok(teaserJs.includes('p.applied && !p.teasered') && mainJs.includes('if(isFunnelHandoff)try { showFunnelTeaserIfNeeded(); }'), '仅当前问卷交接展示未读预告，档案和重推不会串场');
-ok(teaserJs.includes("event.key === 'Escape'") && teaserJs.includes("class=\"ft-close\""),
+ok(teaserJs.includes('LAST_TS_KEY') && teaserJs.includes('sessionStorage.getItem(LAST_TS_KEY)') &&
+   mainJs.includes('if(isFunnelHandoff)try {') && mainJs.includes('showFunnelTeaserIfNeeded({handoffTs})'),
+  '仅当前问卷交接按交接时间戳展示一次预告，档案和重推不会串场');
+ok(teaserJs.includes("e.key === 'Escape'") && teaserJs.includes('data-teaser-close'),
   '预告页可用 Esc / 关闭按钮退出');
 ok(teaserJs.includes('onTeaserOpen') && teaserJs.includes('onTeaserClosed'), '预告页向状态机报告开合');
-ok(teaserJs.includes('personaFor(payload.trait)'), '预告页使用共享人物表');
-ok(teaserJs.includes('buildGuideHooks(') && teaserJs.includes('guideRouteFor('),
+ok(teaserJs.includes('HOME_THEMES[themeKey]') && teaserJs.includes('getGuideRoute(theme.id)'),
+  '预告页使用共享人物 / 引路人表');
+ok(teaserJs.includes('buildGuideHooks(') && teaserJs.includes('getGuideRoute(') &&
+   teaserJs.includes('route.steps'),
   '预告页按引路人阅读路线挑钩子、重排目录并生成可点四步');
 ok(funnelHtml.includes('GUIDE_ROUTES') && funnelHtml.includes('id="personaRoute"'),
   '漏斗首屏先讲清楚这位引路人实际会带你做什么');

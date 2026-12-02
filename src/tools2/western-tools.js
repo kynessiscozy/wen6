@@ -15,39 +15,29 @@ import { getWesternProfile } from '../engines/western-context.js';
 import { getCtx } from '../state/context.js';
 import { attachToolAI } from './ai-insight.js';
 import { esc } from './escape.js';
+import { TAROT_CARDS, TAROT_SPREADS as TAROT_SPREADS_SOURCE } from './tarot.js';
 
-const MAJOR_ARCANA = [
-  { n: '0', name: '愚者', en: 'The Fool', up: '新的开始、轻装出发、相信直觉与可能性', rev: '冲动冒进、忽略风险、对未知犹豫不决' },
-  { n: 'I', name: '魔术师', en: 'The Magician', up: '资源齐备、主动创造、把想法变成现实', rev: '精力分散、缺乏落地、自我怀疑或空谈' },
-  { n: 'II', name: '女祭司', en: 'The High Priestess', up: '静观其变、倾听直觉、隐藏的信息正在浮现', rev: '过度压抑感受、忽略内心声音、表面浮躁' },
-  { n: 'III', name: '皇后', en: 'The Empress', up: '丰盛滋养、创造力绽放、关系与生活回暖', rev: '过度付出或消耗、停滞感、需要照顾自己' },
-  { n: 'IV', name: '皇帝', en: 'The Emperor', up: '建立秩序、清晰边界、稳健掌控局面', rev: '过于固执控制、缺乏弹性、权威压力' },
-  { n: 'V', name: '教皇', en: 'The Hierophant', up: '向经验学习、遵循成熟规则、获得长辈或导师指引', rev: '打破陈规、独立判断、不再盲从他人标准' },
-  { n: 'VI', name: '恋人', en: 'The Lovers', up: '真诚选择、价值对齐、深度联结与互补', rev: '摇摆不定、期待错位、需要澄清核心底线' },
-  { n: 'VII', name: '战车', en: 'The Chariot', up: '目标聚焦、克难前行、用执行力拿回主动权', rev: '方向拉扯、急于求成、需要重新校准节奏' },
-  { n: 'VIII', name: '力量', en: 'Strength', up: '以柔克刚、内在定力、温和而坚定地推进', rev: '情绪疲惫、信心不足、别用硬碰硬消耗自己' },
-  { n: 'IX', name: '隐士', en: 'The Hermit', up: '抽离喧嚣、深度复盘、在独处中看清答案', rev: '过度封闭逃避、陷入反复内耗、宜适当求助' },
-  { n: 'X', name: '命运之轮', en: 'Wheel of Fortune', up: '转折窗口开启、顺势而为、新阶段即将展开', rev: '短期波动反复、抗拒变化、先把可控的事做好' },
-  { n: 'XI', name: '正义', en: 'Justice', up: '客观权衡、因果清晰、公平契约与坦诚对话', rev: '信息不对称、偏见干扰、避免情绪化下判断' },
-  { n: 'XII', name: '倒吊人', en: 'The Hanged Man', up: '换个视角看局、主动暂停、以退为进换取洞察', rev: '无谓拖延、自我牺牲过多、该松手时就松手' },
-  { n: 'XIII', name: '死神', en: 'Death', up: '旧周期收尾、彻底断舍离、为新生腾出空间', rev: '留恋旧模式、迟迟不愿告别、转变需要勇气' },
-  { n: 'XIV', name: '节制', en: 'Temperance', up: '温和调和、找回平衡、循序渐进见成效', rev: '用力过猛、步调失衡、需要放慢并整合节奏' },
-  { n: 'XV', name: '恶魔', en: 'The Devil', up: '看清执念与诱惑、正视真实欲望、别被焦虑绑架', rev: '挣脱束缚、看破消耗型关系或习惯、重获自由' },
-  { n: 'XVI', name: '高塔', en: 'The Tower', up: '打破虚幻前提、直面真相、重建更稳固的基础', rev: '延迟面对隐患、小震荡提醒你提前止损调整' },
-  { n: 'XVII', name: '星星', en: 'The Star', up: '希望回升、情绪疗愈、沿着长期愿景稳步前行', rev: '信心短暂低落、忘记初心、给自己一点恢复时间' },
-  { n: 'XVIII', name: '月亮', en: 'The Moon', up: '迷雾未散、情绪敏感、先收集事实再做重大决定', rev: '误会渐消、潜意识线索明朗、走出猜测焦虑' },
-  { n: 'XIX', name: '太阳', en: 'The Sun', up: '明朗坦荡、成果可见、活力与正向反馈到来', rev: '光环下的小疲惫、别因完美主义低估已有进步' },
-  { n: 'XX', name: '审判', en: 'Judgement', up: '阶段觉醒、关键复盘、迎来升级与新召唤', rev: '过度自责、犹豫拖延、允许自己从过去翻篇' },
-  { n: 'XXI', name: '世界', en: 'The World', up: '圆满闭环、阶段达成、站上更高起点开启新篇章', rev: '临门一脚尚未收尾、补齐最后一块细节拼图' },
-];
+/* 22 张大阿卡纳与牌阵都取自 tarot.js 的唯一数据源，避免同一套牌意写两遍。
+   工具页只用到牌名 / 正逆位关键词与牌位名称，这里做一次薄适配。 */
+const MAJOR_ARCANA = TAROT_CARDS
+  .filter(card => card.arcana === 'major')
+  .map(card => ({
+    n: card.roman,
+    name: card.name,
+    en: card.en,
+    up: card.upright?.kw || '',
+    rev: card.reversed?.kw || '',
+    symbol: card.symbol,
+  }));
 
-const TAROT_SPREADS = [
-  { id: 'daily', name: '每日指引（1张）', slots: ['今日核心讯息'] },
-  { id: 'triangle', name: '圣三角（3张）', slots: ['过去成因', '当下核心', '近期趋势'] },
-  { id: 'love', name: '感情关系（3张）', slots: ['你的状态', '对方视角', '关系走向'] },
-  { id: 'choice', name: '二选一抉择（3张）', slots: ['选项 A 走向', '选项 B 走向', '隐藏提醒'] },
-  { id: 'career', name: '事业突破（3张）', slots: ['当前优势', '主要卡点', '破局动作'] },
-];
+/* 牌阵直接沿用 tarot.js 的五款（1/3/3/4/4 张），牌位名称也用它自己的定义：
+   主工具页与塔罗工具说的是同一套牌阵，不再各自维护一份。 */
+const TAROT_SPREADS = TAROT_SPREADS_SOURCE.map(spread => ({
+  id: spread.id,
+  name: `${spread.name}（${spread.cardCount}张）`,
+  slots: spread.positions.map(position => position.name),
+}));
+
 
 const MBTI_QUESTIONS = [
   { dim: 'EI', q: '忙完高强度的一周，你更倾向哪种方式恢复电量？', a: '约朋友吃饭聊天，在热闹里松口气', b: '一个人安静待着、看书追剧或发呆' },

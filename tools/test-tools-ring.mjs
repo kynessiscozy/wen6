@@ -38,7 +38,7 @@ class MockElement {
   querySelectorAll(sel) {
     if (sel.includes('card')) {
       if (!this.cards) {
-        this.cards = Array.from({ length: 13 }, (_, i) => {
+        this.cards = Array.from({ length: 14 }, (_, i) => {
           const el = new MockElement('div');
           el.dataset.tool = 'tool_' + i;
           el.dataset.category = i < 3 ? 'western' : i === 3 ? 'money' : i < 7 ? 'life' : i < 9 ? 'relation' : 'play';
@@ -70,7 +70,7 @@ async function runTests() {
 
   console.log('【0】工具目录结构与视图切换控件');
   const catalogHtml = renderToolsHubHtml();
-  assert.strictEqual(TOOL_DEFINITIONS.length, 13, '工具目录必须保留全部 13 款工具');
+  assert.strictEqual(TOOL_DEFINITIONS.length, 14, '工具目录必须保留全部 14 款工具');
   assert.strictEqual((catalogHtml.match(/id="toolViewTogglePill"/g) || []).length, 1, '视图切换按钮必须唯一且位于可见工具栏');
   const stagePosition = catalogHtml.indexOf('id="toolRingStage"');
   const toolbarPosition = catalogHtml.indexOf('class="tool-catalog-toolbar"');
@@ -79,30 +79,30 @@ async function runTests() {
   assert.doesNotMatch(catalogHtml, /tools?-search|toolsToolbar|<input\b/i, '工具页不得残留搜索栏结构或输入框');
   assert.match(catalogHtml, /class="tool-hub-visible-head"/, '工具中心标题与轮播控制应在实际界面可见');
   assert.match(catalogHtml, /class="tool-hub-title">命理与生活工具/, '工具中心标题应说明内容');
-  assert.match(catalogHtml, /13 项工具 · 可按分类浏览，也可切换网格/, '副标题应简要说明工具数量与浏览方式');
+  assert.match(catalogHtml, /14 项工具 · 可按分类浏览，也可切换网格/, '副标题应简要说明工具数量与浏览方式');
   assert.match(catalogHtml, /id="toolRingPlayBtn"[^>]*aria-label="暂停自动轮播"[^>]*aria-pressed="true"/, '默认轮播状态应能被读屏识别');
   assert.match(catalogHtml, /拖动转盘浏览；点击卡片打开工具/, '交互提示应适用于触控与鼠标');
   assert.doesNotMatch(catalogHtml, /磨砂玻璃通透质感|立即开启|自轮播/, '工具中心文案不使用装饰性卖点或含糊 CTA');
   assert.strictEqual((catalogHtml.match(/class="tc-p-icon"/g) || []).length, 0, '工具卡片不得再渲染图标');
-  assert.strictEqual((catalogHtml.match(/class="tc-p-title"/g) || []).length, 13, '13 款工具都必须保留主标题');
+  assert.strictEqual((catalogHtml.match(/class="tc-p-title"/g) || []).length, 14, '14 款工具都必须保留主标题');
   const styles = readAllStylesSync();
   assert.match(styles, /grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(190px,\s*1fr\)\)/, '桌面网格必须使用紧凑三列尺寸');
   assert.match(styles, /\.view-mode-grid \.tool-card-portrait\s*\{[\s\S]*?height:\s*320px\s*!important;[\s\S]*?min-height:\s*320px\s*!important;/, '桌面网格卡片高度必须保持紧凑');
   assert.match(styles, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, '移动端网格必须使用紧凑双列布局');
-  console.log('  ✓ 筛选栏位于轮播下方，紧凑网格与 13 个主标题完整');
+  console.log('  ✓ 筛选栏位于轮播下方，紧凑网格与 14 个主标题完整');
 
   console.log('\n【1】3D 卡片轮播组件实例化与初始化');
   const mockContainer = new MockElement('div');
   const ring = initTools3DRingCarousel(mockContainer);
   assert.ok(ring, '3D 卡片轮播实例必须创建成功');
-  assert.strictEqual(ring.cards.length, 13, '必须成功绑定 13 款工具卡片');
+  assert.strictEqual(ring.cards.length, 14, '必须成功绑定 14 款工具卡片');
   assert.strictEqual(ring.viewMode, 'ring', '初始视图模式应为 3D 环形');
   ring.toggleAutoPlay();
   assert.strictEqual(mockContainer.playButton.attributes['aria-pressed'], 'false', '暂停后读屏状态应同步');
   assert.strictEqual(mockContainer.playButton.attributes['aria-label'], '继续自动轮播', '暂停后操作提示应说明可继续');
   ring.toggleAutoPlay();
   assert.strictEqual(mockContainer.playButton.attributes['aria-pressed'], 'true', '继续后读屏状态应同步');
-  console.log('  ✓ 3D 卡片轮播实例初始化成功 (绑定 13 款工具)');
+  console.log('  ✓ 3D 卡片轮播实例初始化成功 (绑定 14 款工具)');
 
   console.log('\n【2】3D 空间坐标变换与 10% 通透质感验证');
   ring.updatePhysics();
@@ -132,15 +132,15 @@ async function runTests() {
   console.log('  ✓ 3D 自动轮播与角度步进控制自洽');
 
   console.log('\n【4】分类标签筛选与视图切换');
-  assert.strictEqual(ring.visibleIndices.length, 13, '默认应展示全部 13 款工具卡片');
+  assert.strictEqual(ring.visibleIndices.length, 14, '默认应展示全部 14 款工具卡片');
   ring.setCategory('western');
   assert.strictEqual(ring.visibleIndices.length, 3, '西方大师分类应展示 3 款工具');
-  assert.strictEqual(ring.cards.filter(card => card.classList.contains('is-category-hidden')).length, 10, '其余卡片应退出轮播与键盘焦点');
+  assert.strictEqual(ring.cards.filter(card => card.classList.contains('is-category-hidden')).length, 11, '其余卡片应退出轮播与键盘焦点');
   ring.setCategory('money');
   assert.strictEqual(ring.visibleIndices.length, 1, '财富与事业分类应展示 1 款工具');
   ring.setCategory('unknown');
   assert.strictEqual(ring.activeCategory, 'all', '无效分类应安全回退到全部');
-  assert.strictEqual(ring.visibleIndices.length, 13, '回退后应恢复全部工具');
+  assert.strictEqual(ring.visibleIndices.length, 14, '回退后应恢复全部工具');
 
   ring.setViewMode('grid');
   ring.setCategory('relation');

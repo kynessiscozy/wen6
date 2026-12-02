@@ -3,6 +3,8 @@
  * YongShen accent theming on documentElement.
  */
 
+import { PAGE_BG } from './home-theme.js';
+
 const STORAGE_KEY = 'tj_theme';
 const VALID_PREFS = new Set(['light', 'dark', 'system']);
 
@@ -30,16 +32,8 @@ function syncDocumentTheme(pref) {
   try {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      const darkBgMap = {
-        moonfox: '#090f17',
-        diyan: '#0e0a07',
-        yuchen: '#10140e',
-        xingling: '#1b0d18',
-        xingluo: '#0a0d20',
-        muse: '#160d1a',
-      };
       const guideKey = root?.dataset?.homeTheme || 'moonfox';
-      meta.setAttribute('content', resolved === 'dark' ? (darkBgMap[guideKey] || '#090f17') : '#faf8f4');
+      meta.setAttribute('content', resolved === 'dark' ? (PAGE_BG[guideKey] || PAGE_BG.moonfox) : '#faf8f4');
     }
   } catch { /* ignore */ }
   try {

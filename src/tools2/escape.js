@@ -17,5 +17,5 @@ export function esc(value) {
 export const escHtml = esc;
 
 export function escWithBreaks(value) {
-  return esc(value).replace(/\r\n|\r|\n/g, '<br>');
+  return esc(value).replace(/\n+/g, '<br>');
 }

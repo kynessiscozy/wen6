@@ -6,6 +6,33 @@
 
 ## [Unreleased] - 2026-11-12 · V6.1 引路人革新 / 首屏内容流 / 按钮元素化 / 卡片合并 / 结果页排版修正
 
+### 变更（工具接线：12 个沉睡工具真正接上 UI）
+
+- **背景**：`src/tools2/` 下有 12 个完整实现的工具，但调度器只认三件套（星座 / 塔罗 / MBTI），其余模块被一份 800 余行的 `life-tools.js` 平行重写顶替——同名工具两套实现，且模块本体从未被加载。审计确认为「零引用资源」后，选择接线而非删除。
+- **调度器改为按需加载**：`src/tools2/index.js` 用 `LAZY_TOOLS`（12 个 `() => import()`）承载模块本体，`TOOL_RENDERERS` 只保留三件套；`hasTool` / `mountTool` 统一入口，未命中回退 `src/tools/center.js`。首屏因此**不**静态引入这 12 个模块——静态引入会让 `main` 从 454 kB 涨到 864 kB，现在只多出约 137 kB 的按需 chunk。
+- **竞态与占位**：`mountTool` 用自增 `loadSeq` 令牌丢弃过期结果，快速连点 A→B 只渲染 B；加载中先插 `.tw-loading` 骨架，期间被 `closeToolPage2()` 关闭则不再回填内容。`open()` 返回清理函数的工具（日历 / 风水 / 穿搭）在关闭或切换时逐个调用，避免监听器泄漏。
+- **穿搭与工位补上真实入口**：它是唯一一个既不在 13 款工具目录、也没有菜单项的模块，只接调度器等于接了也用不到。现在工具目录新增第 14 张卡（`style`，日常决策分类），首页菜单加「今日穿搭与工位」，首页天气卡本身也变成入口（`role=button` + `Enter` / `Space` 可达，仅在首页那张绑定，报告抽屉里的读数卡不做跳转）。
+- **删除平行实现**：`src/tools2/life-tools.js` 退场，工具页只剩模块本体一套实现，样式仍由 `src/tools2/tools2.css` 的 `tw-*` 单一来源提供。
+- **回归**：新增 `tools/test-tools-wiring.mjs`（已进 `test:unit`），解析调度器表断言「目录 14 款 + 日历入口全覆盖、id 不重复、eager 恰为三件套、12 个按需工具逐个真实 `import` 并校验 `default.open / id / name / desc`、`life-tools.js` 不得回归」；`test-tools-ring`、`audit-global-data` 的工具数量断言同步到 14。
+- **验证**：`npm run build`（`main` 454.99 kB / gzip 172.96 kB，`style` 独立 chunk 10.83 kB，无警告）、`test:unit`、24 个非 Puppeteer 回归、`test-build-integrity`、`audit:global`（15/0）、`audit:deep`（75 PASS / 5 INFO / 2 WARN / 0 FAIL）、`check:copy` 全绿；jsdom 实跑 14 款工具逐个 `open()` 均渲染出内容，竞态与加载中关闭均符合预期。
+
+### 清理（无引用模块）
+
+- **删除 `src/fx/armillary-western.js`**：西方浑天仪动效的旧实现，唯一引用者是它自己的测试；现役星盘场景已改用 `src/fx/` 下的其它模块，构建产物里也没有它对应的样式。
+- **删除 `src/ui/guide-perspective.js`**：引路人视角卡的旧实现，只被测试引用；六位引路人的名字 / 头衔 / 专长已统一由 `GUIDE_V61`（`src/ui/entry-personas.js`）提供，路线文案由 `GUIDE_ROUTES`（`src/ui/guide-route.js`）提供。
+- **连带退场**：`tools/test-armillary-western.mjs`、`tools/test-guide-perspective.mjs`、`tools/test-guide-perspective-browser.mjs`、`tools/preview-guide-companion-card.html` 一并删除，`package.json` 移除 `test:guide-perspective` / `test:guide-perspective:e2e`。
+- **测试改走现役数据源**：`tools/test-guide-v61.mjs` 改用 `GUIDE_ROUTES` 断言六位引路人的标题 / 步骤 / CTA，`tools/test-first-entry-pwa.mjs` 改用 `GUIDE_V61[key].focus` 与 `.rep-guide-role` / `.rep-chapter-row` 结构断言，`shot-heroart.mjs` 等待选择器换到 `#s-ming .rep-cover`；README 与 `docs/v6.1-guides.md` 里对已删测试 / 预览页的引用同步去掉。
+- **效果**：6 个文件退出仓库，测试基线与审计清单同步收敛，未新增任何跳过或注释掉的断言。
+### 清理（无引用媒体资源）
+
+- **删除 94 个零引用素材 / 4.5 MB**（`public/art/`）：全部是被 V6.1 换代淘汰的角色立绘及其眨眼 / 口型变体——`diyan-cinema3d*`、`earthfire-sovereign*`、`luye*`（含 `luye-3d*`、`luye-cinema3d*`、`luye.webp`）、`moonfox-cinema3d*`、`moon-fox-reimagined*`、`muse-cinema3d*`、`qinglan-renewed*`、`rongrong-{avatar,blink,speak}`、`suyan*`、`wenwen-reimagined*`、`xingling*` 旧版、`xingluo-cinema3d*`、`yuchen-cinema3d*`、`yuchen-empress*`、`zhiya*` 旧版，以及无人使用的 `group-{life,money,play}.svg`。现役立绘以 `src/character/characters.data.js` 为准；判据是「全仓（含源码 / 样式 / HTML / 工具 / 文档）零子串命中」，不是「测试没报错」。
+- **`wenwen-reimagined.webp` 同步退场**：它只出现在 `public/sw.js` 的预缓存清单里，没有任何渲染用途。删掉文件与清单条目后，缓存升级回归（`tools/test-service-worker-upgrade.mjs`）改用它本来就该用的真实素材 `muse-lord.webp`，测试语义不变。
+- **`APP_CACHE_VERSION` `v90 → v91`**：预缓存清单少了一项、素材也有删除，旧缓存需要换新（`src/ui/entry-personas.js` ↔ `public/sw.js` ↔ 三处测试断言）。
+- **`tools/gen-tool-art.mjs` 不再 `rmSync` 整个 `public/art`**：它只生成 12 张工具底纹 SVG，却会把全部角色立绘与场景一起删掉，重新跑一次就等于毁站。改为逐文件比对后覆盖（`--force` 可强制重写），并去掉已无人引用的三张分组底纹。
+- **`tools/test-portrait-edges.mjs` 跟上现役素材**：原本用模板拼 `art/${id}-cinema3d.webp`，命中被删的旧图。改为显式素材表（绒绒 / 纸鸢仍用 cinema3d，陆野改用 `luye-fullbody.webp`），区域换算成图片自身比例的分数坐标，绿幕边缘阈值按实测收紧；玉宸 / 月白的玉色与狐火取色点也换成新立绘上的实心像素（偏差 ≤ 6 才算通过）。
+- **验证**：`npm run build`、`test:unit`、`test-build-integrity`、`audit:global`（15/0）、`audit:deep`（75 PASS / 5 INFO / 2 WARN / 0 FAIL）、`check:copy` 与 13 个非 Puppeteer 回归脚本全绿；源码 / 样式 / HTML / `sw.js` 里的 243 处 `art/` 引用对新文件逐一核对，缺失 0。
+- **结果**：`public/art` 从 233 个文件 / 104 MB 降到 139 个 / 99 MB，留下的都是当前真在用的素材。
+
 ### 变更（结果页重构：DOCK 五入口 · 报告 / 命理 / WEN / 星相 / 工具）
 
 ### 变更（报告页推翻重做：一页只讲一件事）

@@ -343,7 +343,7 @@ await safe('C', () => {
       stat(sec, 'C5e', { n: 60, bad, samples, unit: '天(60甲子纳音 vs oracle)', failAt: 0 });
     } else add(sec, 'WARN', 'C5e', '未找到甲子日锚点');
   }
-  // C5f 共享的干支→纳音查询与 60 甲子表一致；绘制入口另由 test-long-report 覆盖。
+  // C5f 共享的干支→纳音查询与 60 甲子表一致。
   let bad2 = 0; const samples2 = [];
   for (let i = 0; i < 60; i++) {
     const gz = TG[i % 10] + DZ[i % 12];
@@ -729,14 +729,7 @@ await safe('H', async () => {
   for (const f of faqs) { if (!f?.id || !f?.q || !f?.anchor) { bad++; samples.push(`faq ${f?.id} 字段缺失`); } }
   stat(sec, 'H4b', { n: terms.length + faqs.length, bad, samples, unit: `条(terms=${terms.length} faqs=${faqs.length})` });
   check(sec, 'H4c', new Set(faqs.map((f) => f.id)).size === faqs.length && new Set(terms.map((t) => t.t)).size === terms.length, 'KB id/词条唯一');
-  // 答题册(防御式:导入失败仅 INFO)
-  for (const p of ['../src/tools2/answerbook.js']) {
-    try {
-      const mod = await import(p);
-      const arrs = Object.entries(mod).filter(([, v]) => Array.isArray(v) && v.length > 3);
-      add(sec, 'INFO', 'H5', `${path.basename(p)}: ${arrs.map(([k, v]) => `${k}=${v.length}`).join(', ') || '无数组导出'}`);
-    } catch (e) { add(sec, 'INFO', 'H5', `${path.basename(p)} 跳过(${e.message.slice(0, 40)})`); }
-  }
+  // 答题册：现役实现在 tools2/answerbook.js（由 tools2/index.js 直接调用），句库不再单列文件。
 });
 
 /* ============================================================
@@ -751,7 +744,7 @@ await safe('I', () => {
     check(sec, 'I1a', !!(man.name && man.short_name && man.start_url && man.display), `manifest 基本字段齐全(name=${man.short_name})`);
     let bad = 0; const samples = [];
     for (const ic of man.icons || []) {
-      const f = path.join(ROOT, 'public', ic.src.replace(/^\.\//, '').replace(/^\//, ''));
+      const f = path.join(ROOT, 'public', ic.src.split(/[?#]/)[0].replace(/^\.\//, '').replace(/^\//, ''));
       if (!fs.existsSync(f)) { bad++; samples.push(ic.src); }
     }
     stat(sec, 'I1b', { n: (man.icons || []).length, bad, samples, unit: '图标(文件存在)', failAt: 0 });

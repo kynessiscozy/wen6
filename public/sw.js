@@ -1,6 +1,6 @@
 /* 问问大师 PWA：离线可用 + 秒开的缓存策略。
    静态资源带 hash，可长期缓存；HTML 走 network-first 保证更新及时。 */
-const CACHE = 'wenda-cache-v90';
+const CACHE = 'wenda-cache-v91';
 const BASE = './';
 
 /* 安装期预缓存：应用骨架（HTML / JS / CSS）+ 下面 CORE_ASSETS。
@@ -91,8 +91,6 @@ const CORE_ASSETS = [
   // 推演演出：离线也能完成一次真实推演
   'art/awakening-scroll.webp', 'art/awakening-fox-fan.webp', 'art/awakening-phoenix-wing.webp',
   'art/cta-foil.webp',
-  // 默认同行立绘：缓存升级回归依赖（缺失时可从旧缓存沿用）
-  'art/wenwen-reimagined.webp',
   // 图标与清单
   'manifest.webmanifest', 'pwa-install.js', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'icon-twins-128.png', 'icon-twins-192.png', 'icon-twins-512.png',

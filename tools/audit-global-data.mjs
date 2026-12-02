@@ -302,15 +302,15 @@ audit('buildBaziContext (东方依据) 结构化输出真实有效', () => {
 // ─────────────────────────────────────────────────────────────
 console.log('\n【7】精简重组后的 12 款决策与大师工具真实可用性审计');
 
-audit('工具目录 (TOOL_DEFINITIONS) 严格包含 13 款精选工具且无已删除工具', () => {
-  assert.strictEqual(TOOL_DEFINITIONS.length, 13);
+audit('工具目录 (TOOL_DEFINITIONS) 严格包含 14 款精选工具且无已删除工具', () => {
+  assert.strictEqual(TOOL_DEFINITIONS.length, 14);
   const toolIds = TOOL_DEFINITIONS.map(t => t.id);
   assert.ok(!toolIds.includes('wealth'), '必须不包含已删除的财运罗盘 (wealth)');
   assert.ok(!toolIds.includes('export'), '必须不包含已删除的导出PDF (export)');
   assert.ok(!toolIds.includes('layoff'), '必须不包含已被合并的裁员工具 (layoff)');
 
   // 必须包含的核心工具
-  const required = ['horoscope', 'tarot', 'mbti', 'career', 'date', 'fengshui', 'daily', 'relation', 'zodiac', 'answerbook', 'oracle', 'name', 'lottery'];
+  const required = ['horoscope', 'tarot', 'mbti', 'career', 'date', 'fengshui', 'style', 'daily', 'relation', 'zodiac', 'answerbook', 'oracle', 'name', 'lottery'];
   required.forEach(id => {
     assert.ok(toolIds.includes(id), `必须包含工具: ${id}`);
   });

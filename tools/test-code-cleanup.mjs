@@ -96,3 +96,34 @@ for (const [type, def] of Object.entries(LOTTERY_GAMES)) {
 assert.deepEqual(drawLotteryRows('unknown', 3, seeded(9)), drawLotteryRows('dlt', 3, seeded(9)), '旧入口未知类型回退大乐透');
 assert.deepEqual(drawLotteryRows('ssq', 0, seeded(1)), []);
 console.log('✓ 两种玩法的注数、去重、范围、排序与旧类型回退一致');
+
+/* 天气工具页接口：穿搭 / 风水工具靠这四个导出取定位与实况，
+   这里锁住「只取数不碰 DOM、失败静默降级」。 */
+Object.defineProperty(globalThis, 'navigator', {
+  configurable: true,
+  value: { geolocation: { getCurrentPosition: (ok) => ok({ coords: { latitude: 31.2304, longitude: 121.4737 } }) } },
+});
+const realFetch = globalThis.fetch;
+globalThis.fetch = async () => ({ ok: true, json: async () => ({
+  current: { temperature_2m: 23.4, weather_code: 3, wind_speed_10m: 8, relative_humidity_2m: 61 } }) });
+try {
+  const wx = await import('../src/ui/weather.js');
+  assert.equal(wx.getWxGeo(), null, '没有定位前不假造城市');
+  assert.equal(wx.getWxNow(), null, '没有联网前不假造天气');
+  const geo = await wx.requestGeo();
+  assert.deepEqual(geo, { city: '上海', lat: 31.2304, lon: 121.4737 }, '定位回填最近城市与经纬度');
+  const now = await wx.ensureWeather();
+  assert.equal(now.city, '上海');
+  assert.equal(now.temp, 23);
+  assert.equal(now.label, '阴');
+  assert.equal(now.icon, 'cloud', '穿搭配件读的是图标键而不是表情');
+  assert.ok(now.hum === 61 && now.wind === 8);
+  assert.deepEqual(wx.getWxNow(), now, 'getWxNow 复用同一次结果，不重复联网');
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  assert.equal(await wx.ensureWeather(), null, '断网时安静返回 null，交给调用方降级');
+  navigator.geolocation.getCurrentPosition = (ok, err) => err({ message: '用户拒绝' });
+  await wx.requestGeo().then(() => assert.fail('拒绝定位必须抛错'), (e) => assert.equal(e.message, '用户拒绝'));
+} finally {
+  globalThis.fetch = realFetch;
+  console.log('✓ 天气接口只取数不碰 DOM，定位/断网失败均安静降级');
+}

@@ -19,6 +19,20 @@ import {
 import { JIANGJIANG } from '../character/wenwen.js';
 import { GUIDE_ROUTES } from './guide-route.js';
 
+/**
+ * 页面底色与浏览器 / PWA 外观色唯一来源。
+ * 与 theme-claude.css 的 --c-bg、funnel.html 的主题块、index.html 预刷脚本同值；
+ * 同一引路人在漏斗、主应用、分享海报上只会有一个颜色。
+ */
+export const PAGE_BG = Object.freeze({
+  moonfox: '#090f17',
+  diyan: '#0e0a07',
+  yuchen: '#10140e',
+  xingling: '#1b0d18',
+  xingluo: '#0a0d20',
+  muse: '#160d1a',
+});
+
 const STORAGE_THEME_KEY = 'tj_home_theme';
 const STORAGE_PERSONA_KEY = 'wen_funnel_persona';
 
@@ -41,7 +55,7 @@ export const HOME_THEMES = Object.freeze({
     'moonfox',
     MOON_FOX,
     { mobile: './art/moon-fox-study-mobile.webp', wide: './art/moon-fox-study-wide.webp' },
-    '#81cfff',
+    '#b9dbef',
     '东方八字大师',
     '先把底牌看清，再决定下一步往哪走。',
     'moonfox'
@@ -50,7 +64,7 @@ export const HOME_THEMES = Object.freeze({
     'yuchen',
     JADE_EMPRESS,
     { mobile: './art/yuchen-hall-mobile.webp', wide: './art/yuchen-hall-wide.webp' },
-    '#68d3a8',
+    '#d3dda6',
     '事业推演专家',
     '位次与时机看准了，事半功倍。',
     'yuchen'
@@ -59,7 +73,7 @@ export const HOME_THEMES = Object.freeze({
     'xingling',
     XIYAO,
     { mobile: './art/xingling-room-mobile.webp', wide: './art/xingling-room-wide.webp' },
-    '#f5a9c0',
+    '#ff9ac6',
     '情缘红娘',
     '看懂彼此的相处节拍，关系才不费力。',
     'xingling'
@@ -68,7 +82,7 @@ export const HOME_THEMES = Object.freeze({
     'diyan',
     EARTHFIRE_SOVEREIGN,
     { mobile: './art/earthfire-hall-mobile.webp', wide: './art/earthfire-hall-wide.webp' },
-    '#f0b86e',
+    '#dfb36c',
     '财富与流年掌柜',
     '先算清楚账和节奏，再决定什么时候出手。',
     'diyan'
@@ -77,7 +91,7 @@ export const HOME_THEMES = Object.freeze({
     'muse',
     TAROT_MASTER,
     { mobile: './art/muse-hall-mobile.webp', wide: './art/muse-hall-wide.webp' },
-    '#c9a6f5',
+    '#e6cf9a',
     '西方卡罗牌大师',
     '心里已经有答案的时候，牌面会帮你照亮它。',
     'muse'
@@ -86,7 +100,7 @@ export const HOME_THEMES = Object.freeze({
     'xingluo',
     XINGLUO,
     { mobile: './art/xingluo-observatory-mobile.webp', wide: './art/xingluo-observatory-wide.webp' },
-    '#91b4ff',
+    '#a9bcf5',
     '西方占星师',
     '星盘不是剧本，而是你出厂时的星图坐标。',
     'xingluo'
@@ -191,17 +205,9 @@ export function initHomeTheme({ setHomeCharacter } = {}) {
     if (document.documentElement) {
       document.documentElement.dataset.homeTheme = theme.id;
       const meta = document.querySelector('meta[name="theme-color"]');
-      const darkBgMap = {
-        moonfox: '#090f17',
-        diyan: '#0e0a07',
-        yuchen: '#10140e',
-        xingling: '#1b0d18',
-        xingluo: '#0a0d20',
-        muse: '#160d1a',
-      };
       if (meta) {
         const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-        meta.setAttribute('content', isLight ? '#faf8f4' : (darkBgMap[theme.id] || '#090f17'));
+        meta.setAttribute('content', isLight ? '#faf8f4' : (PAGE_BG[theme.id] || PAGE_BG.moonfox));
       }
     }
     updateBackdrop(theme);

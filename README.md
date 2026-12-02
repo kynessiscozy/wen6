@@ -109,7 +109,7 @@ V6.1 引路人革新（产品版本仍为 `wen6.0`）为六位引路人全面换
 
 ### 主题工具集
 
-工具中心收录 13 款工具：星座助手、塔罗、MBTI 人格、事业、择日、风水、今日日签、合盘、生肖、答案之书、摇签、起名与双色球 / 大乐透，覆盖日常反思与轻量娱乐场景。工具结果同样以文化体验与自我反思为目的。
+工具中心收录 14 款工具：星座助手、塔罗、MBTI 人格、事业、择日、风水、穿搭与工位、今日日签、合盘、生肖、答案之书、摇签、起名与双色球 / 大乐透，覆盖日常反思与轻量娱乐场景。工具结果同样以文化体验与自我反思为目的。
 
 ### 问问对话
 
@@ -381,13 +381,12 @@ npm run test:e2e            # 需先启动开发服务器
 npm run test:flow           # 入口状态机与漏斗交接
 npm run test:funnel-exit    # 采集流程退出与未提交数据保护
 npm run test:funnel-report  # 问卷、预告与报告的浏览器交接
-npm run test:guide-perspective:e2e # 引路人视角与排盘结果一致性
 npm run test:first-entry-pwa       # 首访、离线问卷与档案升级（自动构建）
 npm run test:home-offline          # 构建并测试离线入口与推演
 npm run test:cache-upgrade         # Service Worker 缓存升级
 ```
 
-`test:e2e`、`test:funnel-exit`、`test:funnel-report` 与 `test:guide-perspective:e2e` 需要先启动开发服务器。报告测试默认访问 `http://localhost:5173/index.html`，可通过 `BASE_URL` 指定地址；交接测试的 `BASE_URL` 为站点根路径；退出测试可通过 `FUNNEL_URL` 指定漏斗页地址。浏览器测试需要可用的 Chrome。
+`test:e2e`、`test:funnel-exit` 与 `test:funnel-report` 需要先启动开发服务器。报告测试默认访问 `http://localhost:5173/index.html`，可通过 `BASE_URL` 指定地址；交接测试的 `BASE_URL` 为站点根路径；退出测试可通过 `FUNNEL_URL` 指定漏斗页地址。浏览器测试需要可用的 Chrome。
 
 ### 算法与数据交叉验证
 

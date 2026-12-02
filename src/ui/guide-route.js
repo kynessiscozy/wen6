@@ -4,6 +4,16 @@
  * character-report.js and funnel-teaser.js.
  */
 
+import { GUIDE_V61 } from './entry-personas.js';
+
+/** 路线键 → 引路人键：夕瑶沿用历史主题键 xingling，取色时走共享映射。 */
+const ROUTE_PERSONA = Object.freeze({ xingling: 'xiyao' });
+
+/** 主题色只在 entry-personas.js 定义一次（漏斗 / 主应用 / 海报同源）。 */
+function accentFor(routeKey) {
+  return GUIDE_V61[ROUTE_PERSONA[routeKey] || routeKey].color;
+}
+
 export const GUIDE_ROUTES = Object.freeze({
   moonfox: {
     id: 'moonfox',
@@ -12,7 +22,7 @@ export const GUIDE_ROUTES = Object.freeze({
     role: '四柱八字 · 命理总览',
     veilPortrait: './art/yuebai-lord.webp',
     veilLine: '月白正在为你翻册排盘…',
-    accent: '#81cfff',
+    get accent() { return accentFor('moonfox'); },
     reportLead: '先把底牌看清，再决定下一步往哪走。',
     ctaLabel: '跟月白读四柱速读',
     primaryAction: { type: 'jump', sec: 's-ming', card: 'structure' },
@@ -30,7 +40,7 @@ export const GUIDE_ROUTES = Object.freeze({
     role: '事业格局 · 进退时机',
     veilPortrait: './art/yuchen-lord.webp',
     veilLine: '玉宸正在为你落印定局…',
-    accent: '#68d3a8',
+    get accent() { return accentFor('yuchen'); },
     reportLead: '位次与时机看准了，事半功倍。',
     ctaLabel: '跟玉宸看事业格局',
     primaryAction: { type: 'jump', sec: 's-yun', card: 'trend' },
@@ -48,7 +58,7 @@ export const GUIDE_ROUTES = Object.freeze({
     role: '姻缘合盘 · 关系温度',
     veilPortrait: './art/xiyao-lord.webp',
     veilLine: '夕瑶正在为你展开姻缘簿…',
-    accent: '#f5a9c0',
+    get accent() { return accentFor('xingling'); },
     reportLead: '看懂彼此的相处节拍，关系才不费力。',
     ctaLabel: '跟夕瑶看情感关系',
     primaryAction: { type: 'jump', sec: 's-rel', card: 'intimacy' },
@@ -66,13 +76,14 @@ export const GUIDE_ROUTES = Object.freeze({
     role: '正财偏财 · 窗口期',
     veilPortrait: './art/diyan-lord.webp',
     veilLine: '焱绒正在为你拨算今年账簿…',
-    accent: '#f0b86e',
+    get accent() { return accentFor('diyan'); },
     reportLead: '先算清楚账和节奏，再决定什么时候出手。',
     ctaLabel: '跟焱绒看今年财势',
-    primaryAction: { type: 'jump', sec: 's-yun', card: 'trend' },
+    /* 先按月看窗口，再看全年财库：和「事业先看年度张力」的玉宸分开第一站。 */
+    primaryAction: { type: 'jump', sec: 's-yun', card: 'liuyue' },
     steps: [
-      { label: '今年财运与财库', hint: '看正财稳健度与偏财窗口', action: { type: 'jump', sec: 's-yun', card: 'trend' } },
       { label: '十二流月节奏', hint: '标出适合推进与防守的月份', action: { type: 'jump', sec: 's-yun', card: 'liuyue' } },
+      { label: '今年财运与财库', hint: '看正财稳健度与偏财窗口', action: { type: 'jump', sec: 's-yun', card: 'trend' } },
       { label: '择吉与行动窗口', hint: '挑一个更顺手的落地日子', action: { type: 'tool', tool: 'date' } },
       { label: '请焱绒算盘策略', hint: '追问开源节流与避坑建议', action: { type: 'ask', basis: 'eastern', prompt: '结合我的财星结构与今年流年，我在正财积累与副业/理财上应该重点守住什么原则？' } },
     ],
@@ -84,7 +95,7 @@ export const GUIDE_ROUTES = Object.freeze({
     role: '塔罗牌阵 · 直觉照见',
     veilPortrait: './art/muse-lord.webp',
     veilLine: '絮羽正在为你洗牌启阵…',
-    accent: '#c9a6f5',
+    get accent() { return accentFor('muse'); },
     reportLead: '心里已经有答案的时候，牌面会帮你照亮它。',
     ctaLabel: '跟絮羽开启塔罗牌阵',
     primaryAction: { type: 'tool', tool: 'tarot' },
@@ -102,7 +113,7 @@ export const GUIDE_ROUTES = Object.freeze({
     role: '本命星盘 · 生命灵数',
     veilPortrait: './art/xingluo-lord.webp',
     veilLine: '星罗正在为你校准黄道宫位…',
-    accent: '#91b4ff',
+    get accent() { return accentFor('xingluo'); },
     reportLead: '星盘不是剧本，而是你出厂时的星图坐标。',
     ctaLabel: '跟星罗看本命星盘',
     primaryAction: { type: 'astro', tab: 'astro' },
@@ -114,6 +125,9 @@ export const GUIDE_ROUTES = Object.freeze({
     ],
   },
 });
+
+/** 路线键（沿用历史主题键）。 */
+export const GUIDE_ROUTE_KEYS = Object.freeze(Object.keys(GUIDE_ROUTES));
 
 const ALIAS_MAP = {
   yuebai: 'moonfox',
