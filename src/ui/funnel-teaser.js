@@ -157,6 +157,14 @@ export function showFunnelTeaserIfNeeded({ handoffTs = 0, force = false } = {}) 
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', `${theme.name}的命盘预告`);
+  // 关闭后要把焦点还回去：优先还给打开前的元素，否则落到报告页的菜单键。
+  // 不还原的话焦点会留在 <body>，下一次 Tab 会从文档开头遍历，
+  // 第一个命中的是仍在 Tab 序列里的侧边抽屉——看上去就像「侧菜单栏自己弹出来」。
+  const returnFocus = document.activeElement;
+  const page2 = document.getElementById('page2');
+  const page2WasInert = page2?.hasAttribute('inert') || false;
+  if (page2 && !page2WasInert) page2.setAttribute('inert', '');
+
   root.style.setProperty('--ft-bg', media.bg);
   root.style.setProperty('--ft-card', media.card);
   root.style.setProperty('--ft-accent', media.accent);
@@ -259,7 +267,15 @@ export function showFunnelTeaserIfNeeded({ handoffTs = 0, force = false } = {}) 
     try { videoEl?.pause?.(); } catch { /* ignore */ }
     root.remove();
     window.removeEventListener('keydown', onKey);
+    if (page2 && !page2WasInert) page2.removeAttribute('inert');
     window.__wenFlow?.onTeaserClosed?.();
+    // 必须在这里交还焦点：覆盖层已从 DOM 移除，不还原就留在 <body>，
+    // 下一次 Tab 会越过报告页直接落进侧边抽屉。
+    if (returnFocus?.isConnected && returnFocus !== document.body) {
+      focusSafely(returnFocus);
+    } else {
+      focusSafely(document.getElementById('p2MenuBtn'));
+    }
   };
 
   const onKey = (e) => {

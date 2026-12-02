@@ -21,23 +21,31 @@ async function monitor(page) {
 }
 
 async function assertTeaserToReport(page, name, theme, exit = 'cta') {
-  await page.waitForSelector('#funnelTeaser .ft-cta', { visible: true, timeout: 30000 });
-  assert.equal(await page.$eval('#funnelTeaser .ft-kicker', el => el.textContent), name + ' · 命盘预告');
+  // 选择器与 src/ui/funnel-teaser.js 的现役结构一致：主按钮 .funnel-teaser-cta，
+  // 身份行 .ft-identity，跳过 .ft-skip-top / .funnel-teaser-skip。
+  await page.waitForSelector('#funnelTeaser .funnel-teaser-cta', { visible: true, timeout: 30000 });
+  assert.ok((await page.$eval('#funnelTeaser .ft-identity', el => el.textContent)).includes(name));
   assert.equal(await page.$eval('html', el => el.dataset.homeTheme), theme);
-  assert.equal(await page.$eval('#traitSelection', el => getComputedStyle(el).display), 'none');
-  assert.equal(await page.evaluate(() => window.__reelVisible), false, '老虎机不得在交接期间闪现');
   assert.equal(await page.$eval('#page2', el => el.inert), true, '预告打开时报告不可交互');
-  assert.equal(await page.evaluate(() => document.activeElement.className), 'ft-cta');
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'funnel-teaser-cta');
+  assert.equal(await page.$eval('#p2MenuDrawer', el => el.inert), true, '关闭态的侧菜单不得留在 Tab 序列里');
 
-  // Simulate an old cached script trying to reopen the obsolete picker.
-  await page.$eval('#traitSelection', el => { el.hidden = false; });
-  assert.equal(await page.$eval('#traitSelection', el => getComputedStyle(el).display), 'none');
   if (exit === 'escape') await page.keyboard.press('Escape');
-  else await page.click(exit === 'skip' ? '#funnelTeaser .ft-skip' : exit === 'close' ? '#funnelTeaser .ft-close' : '#funnelTeaser .ft-cta');
+  else await page.click(exit === 'skip' ? '#funnelTeaser .ft-skip-top'
+    : exit === 'close' ? '#funnelTeaser .funnel-teaser-skip'
+    : '#funnelTeaser .funnel-teaser-cta');
   await page.waitForFunction(() => !document.getElementById('funnelTeaser'));
   assert.equal(await page.$eval('#page2', el => el.inert), false, '关闭预告后报告必须恢复交互');
   assert.equal(await page.$eval('#page2', el => el.classList.contains('active')), true);
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'p2MenuBtn');
+  // 回归：关闭预告必须把焦点交还给报告页，否则落在 <body> 上，
+  // 下一次 Tab 会从文档开头遍历，看起来像「侧菜单栏自己弹了出来」。
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'p2MenuBtn', '关闭预告后焦点必须回到报告页菜单键');
+  assert.equal(await page.evaluate(() => document.activeElement === document.body), false, '焦点不得留在 body');
+  // 打开侧菜单时抽屉重新可交互。
+  await page.click('#p2MenuBtn');
+  assert.equal(await page.$eval('#p2MenuDrawer', el => el.inert), false, '打开菜单后抽屉必须可交互');
+  assert.equal(await page.$eval('#p2MenuBtn', el => el.classList.contains('active')), true);
+  await page.click('#p2MenuBtn');
   assert.ok(await page.$eval('#characterResultHero [data-report-value="day-master"]', el => el.textContent.trim()));
   await page.click('#p2MenuBtn');
   assert.equal(await page.$eval('#p2MenuDrawer', el => el.classList.contains('open')), true, '报告菜单必须真的可点击');
@@ -99,7 +107,7 @@ try {
   await slow.reload({ waitUntil: 'domcontentloaded' });
   await slow.waitForFunction(() => !!window.__wenAppReady && window.__wenFlow?.state === 'idle', { timeout: 30000 });
   assert.equal(await slow.$('#funnelTeaser'), null, '已完成的问卷不能刷新后重复出现预告');
-  assert.equal(await slow.$eval('#traitSelection', el => getComputedStyle(el).display), 'none');
+  assert.equal(await slow.$('#p2MenuDrawer')?.evaluate(el => el.inert), true, '关闭态的侧菜单不得留在 Tab 序列里');
   await slowCtx.close();
   console.log('✓ 慢素材与 Esc 退出时角色正确、报告可交互，刷新不重播');
 
@@ -173,13 +181,13 @@ try {
   console.log('✓ 旧问卷数据损坏时仍保留选中的引路人');
 
   // JS startup can be delayed or fail; the old reel must never be the fallback.
+  // 老虎机（#traitSelection）已从页面移除，这里断言它不会被任何回退路径重新插回来。
   const blockedCtx = await browser.createBrowserContext();
   const blocked = await blockedCtx.newPage();
   await blocked.setRequestInterception(true);
   blocked.on('request', request => request.url().includes('/src/home.js') ? request.abort() : request.continue());
   await blocked.goto(base + 'index.html', { waitUntil: 'domcontentloaded' });
-  assert.equal(await blocked.$eval('#traitSelection', el => el.hidden), true);
-  assert.equal(await blocked.$eval('#traitSelection', el => getComputedStyle(el).display), 'none');
+  assert.equal(await blocked.$('#traitSelection'), null, '旧老虎机不得作为兜底重新出现');
   await blockedCtx.close();
   console.log('✓ 主入口脚本未加载时也不显示旧老虎机');
   assert.deepEqual(errors, []);

@@ -6,6 +6,14 @@
 
 ## [Unreleased] - 2026-11-12 · V6.1 引路人革新 / 首屏内容流 / 按钮元素化 / 卡片合并 / 结果页排版修正
 
+### 修复（预告页「跳过」后看到报告页侧菜单栏）
+
+- **现象**：从漏斗进入、预告页点「直接看报告」或右上角 ×，之后看到报告页侧边菜单栏。
+- **根因**：`src/ui/funnel-teaser.js` 的 `close()` 只做了 `root.remove()`，没有交还焦点。覆盖层带 `aria-modal="true"`，移除后 `document.activeElement` 变成 `<body>`；`main.js` 里 `if(!teaserEl) focusSafely(p2MenuBtn)` 只在「预告没打开」时执行，走不到。于是键盘焦点停在文档根部，下一次 `Tab` 从开头遍历。
+- **第二处缺陷**：结果页抽屉 `#p2MenuDrawer` 只靠 `transform: translateX(-100%)` 移出屏幕，**关闭态仍然在 Tab 序列里**（首页抽屉早就有 `inert`，结果页漏了）。两条叠加，用户往后 `Tab` 就会「跳进」看不见的侧菜单——看起来像侧栏自己弹了出来。
+- **修复**：打开预告时记录原焦点、给 `#page2` 加 `inert`；关闭时先在 DOM 上移除覆盖层，再按 `returnFocus → #p2MenuBtn` 的顺序交还焦点，并解除 `inert`。结果页抽屉补 `aria-hidden="true" inert` 初始态，`toggleP2Menu()` 同步维护 `inert` / `aria-hidden` / `aria-expanded`，关闭时若焦点还在抽屉内则还给菜单键（与首页抽屉一致）。
+- **回归为什么没拦住**：`tools/test-funnel-report-handoff.mjs` 里断言的 `.ft-cta` / `.ft-kicker` / `.ft-close` / `#traitSelection` 早就不存在了（现役是 `.funnel-teaser-cta` / `.ft-identity` / `.ft-skip-top`），这条 Puppeteer 用例从改名起就必然失败，而它不在 `test:unit` 里，一直静默。现在选择器改为现役结构，并补上「关闭后焦点必须是 `p2MenuBtn`、不得留在 body」「抽屉关闭态与打开态的 `inert`」等断言；`tools/test-entry-flow.mjs` 新增 7 条不依赖浏览器的静态断言，锁住焦点还原顺序、`inert` 维护与「回归脚本不得再引用已删除类名」。
+- **验证**：`npm run build`（`main` 455.33 kB）、`test:unit`、24 个非 Puppeteer 回归、`test-build-integrity`、`audit:global`（15/0）、`audit:deep`（75 PASS / 5 INFO / 2 WARN / 0 FAIL）、`check:copy` 全绿；jsdom 实跑关闭流程，修复前焦点为 `<body>`、修复后为 `p2MenuBtn`，一次 `Tab` 落在 `#p2ShareBtn` 而非抽屉内按钮。
 ### 变更（工具接线：12 个沉睡工具真正接上 UI）
 
 - **背景**：`src/tools2/` 下有 12 个完整实现的工具，但调度器只认三件套（星座 / 塔罗 / MBTI），其余模块被一份 800 余行的 `life-tools.js` 平行重写顶替——同名工具两套实现，且模块本体从未被加载。审计确认为「零引用资源」后，选择接线而非删除。

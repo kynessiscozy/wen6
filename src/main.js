@@ -794,6 +794,14 @@ function toggleP2Menu(force){
   btn.classList.toggle('active',open);
   ov.classList.toggle('open',open);
   dw.classList.toggle('open',open);
+  // 抽屉只是被 transform 移出屏幕，元素仍在 Tab 序列里。关闭时必须 inert，
+  // 否则键盘用户从任意位置往后 Tab 会「跳进」看不见的侧菜单。
+  dw.inert=!open;
+  dw.setAttribute('aria-hidden',String(!open));
+  btn.setAttribute('aria-expanded',String(open));
+  // 与首页抽屉一致：关闭时若焦点还在抽屉里，交还给菜单键。
+  if(open)focusSafely(dw.querySelector('.p2-menu-close'));
+  else if(dw.contains(document.activeElement))focusSafely(btn);
   document.body.style.overflow=open?'hidden':'';
   /* 打开时同步浅色、深色与跟随系统设置。 */
   if(open)_syncP2ThemeSeg();
